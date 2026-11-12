@@ -369,6 +369,12 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
                               ),
                               const SizedBox(height: 24),
                               PrimaryButton(
+                                label: 'View confirmation (test)',
+                                onPressed: () =>
+                                    context.push('/booking/confirmation'),
+                              ),
+                              const SizedBox(height: 12),
+                              PrimaryButton(
                                 label: 'Back to payment method',
                                 onPressed: () => context.pop(),
                               ),

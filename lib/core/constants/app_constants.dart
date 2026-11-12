@@ -38,6 +38,7 @@ class AppConstants {
   // Hive box names
   static const String boxRecentSearches = 'recent_searches';
   static const String boxUserPrefs = 'user_prefs';
+  static const String boxLocalBookings = 'local_bookings';
 
   // Timeouts
   static const Duration connectTimeout = Duration(seconds: 15);

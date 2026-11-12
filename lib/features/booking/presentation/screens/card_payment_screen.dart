@@ -14,6 +14,7 @@ import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../booking/domain/repositories/booking_repository.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/domain/entities/booking_session.dart';
+import '../../../booking/data/services/local_booking_service.dart';
 import '../../../flight/domain/entities/flight.dart';
 import '../../../payment/domain/repositories/payment_repository.dart';
 
@@ -302,8 +303,24 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       session.stripePaymentIntentId = stripeIntentId;
       session.paymentMethod = 'card';
 
+      // Save booking locally for My Bookings page
+      final pnr = 'LOCAL-${DateTime.now().millisecondsSinceEpoch}';
+      session.pnr = pnr;
+      session.bookingStatus = 'Confirmed';
+      session.bookingId = flight.id;
+
+      await LocalBookingService.saveBooking(
+        flight: flight,
+        passengers: session.passengers,
+        contactEmail: session.contactEmail ?? '',
+        contactPhone: session.contactPhone ?? '',
+        paymentMethod: 'card',
+        status: 'Confirmed',
+        pnr: pnr,
+      );
+
       if (mounted) {
-        context.push('/booking/payment/process');
+        context.push('/booking/confirmation');
       }
     } catch (e) {
       setState(() {
