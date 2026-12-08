@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/di/injection.dart';
 import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
+import '../../features/auth/presentation/screens/mfa_verification_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/booking/presentation/bloc/booking_bloc.dart';
@@ -16,6 +17,7 @@ import '../../features/booking/presentation/screens/card_payment_screen.dart';
 import '../../features/booking/presentation/screens/wallet_payment_screen.dart';
 import '../../features/booking/presentation/screens/paypal_payment_screen.dart';
 import '../../features/booking/presentation/screens/barclays_payment_screen.dart';
+import '../../features/booking/presentation/screens/crypto_payment_screen.dart';
 import '../../features/booking/presentation/screens/flight_schedule_change_screen.dart';
 import '../../features/booking/presentation/screens/schedule_change_screen.dart';
 import '../../features/booking/presentation/screens/payment_method_selection_screen.dart';
@@ -60,6 +62,7 @@ abstract class AppRoutes {
   static const splash = '/';
   static const login = '/login';
   static const forgotPassword = '/forgot-password';
+  static const mfa = '/mfa';
   static const signup = '/signup';
   static const home = '/home';
   static const profile = '/profile';
@@ -77,6 +80,7 @@ abstract class AppRoutes {
   static const walletPayment = '/booking/payment/wallet';
   static const paypalPayment = '/booking/payment/paypal';
   static const barclaysPayment = '/booking/payment/barclays';
+  static const cryptoPayment = '/booking/payment/crypto';
   static const paymentProcessing = '/booking/payment/process';
   static const bookingConfirmation = '/booking/confirmation';
   static const hotelGuestDetails = '/hotels/checkout/guest';
@@ -105,6 +109,10 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.forgotPassword,
       builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: AppRoutes.mfa,
+      builder: (context, state) => const MfaVerificationScreen(),
     ),
     GoRoute(
       path: AppRoutes.signup,
@@ -313,8 +321,8 @@ final GoRouter appRouter = GoRouter(
                     : const [],
                 guest: extra['guest'] is Map
                     ? (extra['guest'] as Map).map(
-                        (key, value) => MapEntry('$key', '$value'),
-                      )
+                      (key, value) => MapEntry('$key', '$value'),
+                )
                     : const {},
                 last4: extra['last4'] as String?,
               );
@@ -414,6 +422,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: AppRoutes.barclaysPayment,
           builder: (context, state) => const BarclaysPaymentScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.cryptoPayment,
+          builder: (context, state) => const CryptoPaymentScreen(),
         ),
         GoRoute(
           path: AppRoutes.paymentProcessing,

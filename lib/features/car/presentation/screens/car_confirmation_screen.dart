@@ -33,12 +33,20 @@ class CarConfirmationScreen extends StatefulWidget {
 
 class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
   late final String _reference;
+  late final bool _isCrypto;
 
   @override
   void initState() {
     super.initState();
-    _reference =
-        'CAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+    final session = getIt<BookingSession>();
+    _isCrypto = session.paymentMethod == 'crypto';
+
+    final backendReference = session.bookingReference;
+    _reference = (_isCrypto &&
+        backendReference != null &&
+        backendReference.isNotEmpty)
+        ? backendReference
+        : 'CAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
     _saveBooking();
   }
 
@@ -57,6 +65,11 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
       paymentLast4: widget.last4,
       bookingDate: DateTime.now(),
     );
+  }
+
+  String get _paymentMethodText {
+    if (_isCrypto) return 'Crypto (CoinGate)';
+    return widget.last4 == null ? 'Card' : 'Card ending in ${widget.last4}';
   }
 
   @override
@@ -112,14 +125,14 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
             if (car != null) _row('Vehicle', car.name),
             if (car != null) _row('Rental company', car.companyName),
             _row('Duration', '$days day${days == 1 ? '' : 's'}'),
-            if (criteria != null) _row('Pick-up location', criteria.pickupLocation),
+            if (criteria != null)
+              _row('Pick-up location', criteria.pickupLocation),
             if (widget.extras.isNotEmpty)
               _row('Extras', widget.extras.join(', ')),
           ]),
           const SizedBox(height: 16),
           _section('Payment', [
-            _row('Payment method',
-                widget.last4 == null ? 'Card' : 'Card ending in ${widget.last4}'),
+            _row('Payment method', _paymentMethodText),
             _row('Total paid', '£${(widget.total ?? 0).toStringAsFixed(2)}'),
           ]),
           const SizedBox(height: 24),
