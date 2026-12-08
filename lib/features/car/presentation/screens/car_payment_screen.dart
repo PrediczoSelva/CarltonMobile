@@ -1,12 +1,21 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../../booking/domain/entities/booking_session.dart';
+import '../../../payment/presentation/screens/coingate_checkout_screen.dart';
+import '../../data/repositories/car_repository.dart';
 import '../../domain/entities/car_search_criteria.dart';
 import '../../domain/entities/car_vehicle.dart';
+
+enum _PayMethod { card, crypto }
 
 class CarPaymentScreen extends StatefulWidget {
   const CarPaymentScreen({
@@ -35,6 +44,20 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
   final _cvvController = TextEditingController();
   final _nameController = TextEditingController();
   bool _isProcessing = false;
+  String? _processingNote;
+  _PayMethod _method = _PayMethod.card;
+
+  final String _bookingReference = _generateReference();
+
+  CoinGateCheckoutResult? _paidCrypto;
+
+  static String _generateReference() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final random = Random();
+    final suffix =
+    List.generate(8, (_) => chars[random.nextInt(chars.length)]).join();
+    return 'CL-CH-$suffix';
+  }
 
   @override
   void dispose() {
@@ -48,6 +71,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final total = widget.total ?? 0;
+    final isCrypto = _method == _PayMethod.crypto;
+    final retryOnly = _paidCrypto != null;
     return Scaffold(
       appBar: AppBar(title: const Text('Payment')),
       body: Form(
@@ -58,95 +83,187 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
             Text('Secure payment', style: AppTextStyles.h3),
             const SizedBox(height: 6),
             Text('Complete your car rental reservation securely.',
-                style: AppTextStyles.bodyMedium.copyWith(
-                    color: AppColors.textSecondary)),
+                style: AppTextStyles.bodyMedium
+                    .copyWith(color: AppColors.textSecondary)),
             const SizedBox(height: 16),
             _buildBookingSummary(total),
             const SizedBox(height: 16),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Card details', style: AppTextStyles.h4),
-                    const SizedBox(height: 14),
-                    _field(
-                      _nameController,
-                      'Name on card',
-                      textCapitalization: TextCapitalization.words,
-                    ),
-                    const SizedBox(height: 12),
-                    _field(
-                      _cardNumberController,
-                      'Card number',
-                      keyboardType: TextInputType.number,
-                      formatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(19),
-                      ],
-                      validator: _validateCardNumber,
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _field(
-                            _expiryController,
-                            'Expiry (MM/YY)',
-                            keyboardType: TextInputType.number,
-                            formatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9/]')),
-                              LengthLimitingTextInputFormatter(5),
-                            ],
-                            validator: _validateExpiry,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _field(
-                            _cvvController,
-                            'CVV',
-                            keyboardType: TextInputType.number,
-                            obscureText: true,
-                            formatters: [
-                              FilteringTextInputFormatter.digitsOnly,
-                              LengthLimitingTextInputFormatter(4),
-                            ],
-                            validator: (value) {
-                              if (value == null || value.length < 3) {
-                                return 'Enter CVV';
-                              }
-                              return null;
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        const Icon(Icons.lock_outline,
-                            size: 18, color: AppColors.success),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Your payment details are encrypted and secure.',
-                            style: AppTextStyles.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+            SegmentedButton<_PayMethod>(
+              segments: const [
+                ButtonSegment(
+                  value: _PayMethod.card,
+                  icon: Icon(Icons.credit_card),
+                  label: Text('Card'),
                 ),
-              ),
+                ButtonSegment(
+                  value: _PayMethod.crypto,
+                  icon: Icon(Icons.currency_bitcoin),
+                  label: Text('Crypto'),
+                ),
+              ],
+              selected: {_method},
+              onSelectionChanged: (_isProcessing || retryOnly)
+                  ? null
+                  : (selection) => setState(() => _method = selection.first),
             ),
+            const SizedBox(height: 16),
+            if (retryOnly)
+              _buildPaymentReceivedInfo()
+            else if (isCrypto)
+              _buildCryptoInfo()
+            else
+              _buildCardForm(),
             const SizedBox(height: 20),
             PrimaryButton(
-              label: 'Pay £${total.toStringAsFixed(2)}',
+              label: retryOnly
+                  ? 'Retry booking (payment received)'
+                  : isCrypto
+                  ? 'Pay £${total.toStringAsFixed(2)} with Crypto'
+                  : 'Pay £${total.toStringAsFixed(2)}',
               isLoading: _isProcessing,
               onPressed: _pay,
+            ),
+            if (_processingNote != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _processingNote!,
+                style: AppTextStyles.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentReceivedInfo() {
+    return Card(
+      color: AppColors.info.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline, color: AppColors.info),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Your crypto payment was received, but the booking could not '
+                    'be confirmed yet. Tap the button below to try again. You '
+                    'will not be charged twice.',
+                style: AppTextStyles.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCryptoInfo() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.currency_bitcoin, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pay with cryptocurrency', style: AppTextStyles.h4),
+                  const SizedBox(height: 6),
+                  Text(
+                    'You will be taken to a secure CoinGate page to choose your '
+                        'coin and complete the payment.',
+                    style: AppTextStyles.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCardForm() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Card details', style: AppTextStyles.h4),
+            const SizedBox(height: 14),
+            _field(
+              _nameController,
+              'Name on card',
+              textCapitalization: TextCapitalization.words,
+            ),
+            const SizedBox(height: 12),
+            _field(
+              _cardNumberController,
+              'Card number',
+              keyboardType: TextInputType.number,
+              formatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(19),
+              ],
+              validator: _validateCardNumber,
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _field(
+                    _expiryController,
+                    'Expiry (MM/YY)',
+                    keyboardType: TextInputType.number,
+                    formatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9/]')),
+                      LengthLimitingTextInputFormatter(5),
+                    ],
+                    validator: _validateExpiry,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _field(
+                    _cvvController,
+                    'CVV',
+                    keyboardType: TextInputType.number,
+                    obscureText: true,
+                    formatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(4),
+                    ],
+                    validator: (value) {
+                      if (value == null || value.length < 3) {
+                        return 'Enter CVV';
+                      }
+                      return null;
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.lock_outline,
+                    size: 18, color: AppColors.success),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Your payment details are encrypted and secure.',
+                    style: AppTextStyles.bodySmall,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -155,14 +272,14 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
   }
 
   Widget _field(
-    TextEditingController controller,
-    String label, {
-    TextInputType? keyboardType,
-    List<TextInputFormatter>? formatters,
-    String? Function(String?)? validator,
-    bool obscureText = false,
-    TextCapitalization textCapitalization = TextCapitalization.none,
-  }) {
+      TextEditingController controller,
+      String label, {
+        TextInputType? keyboardType,
+        List<TextInputFormatter>? formatters,
+        String? Function(String?)? validator,
+        bool obscureText = false,
+        TextCapitalization textCapitalization = TextCapitalization.none,
+      }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
@@ -171,8 +288,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       textCapitalization: textCapitalization,
       decoration: InputDecoration(labelText: label),
       validator: validator ??
-          (value) =>
-              value == null || value.trim().isEmpty ? 'Enter $label' : null,
+              (value) =>
+          value == null || value.trim().isEmpty ? 'Enter $label' : null,
     );
   }
 
@@ -252,18 +369,221 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
   }
 
   Future<void> _pay() async {
+    final paid = _paidCrypto;
+    if (paid != null) {
+      await _completeCryptoBooking(paid);
+      return;
+    }
+
+    if (_method == _PayMethod.crypto) {
+      await _payWithCrypto();
+      return;
+    }
+
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _isProcessing = true);
     await Future<void>.delayed(const Duration(milliseconds: 900));
     if (!mounted) return;
-    context.push('/car-search/confirmation', extra: {
+
+    final session = getIt<BookingSession>();
+    session.paymentMethod = 'card';
+    session.bookingReference = null; // confirmation then makes its own CAR-… ref
+    await context.push('/car-search/confirmation', extra: {
       'car': widget.car,
       'criteria': widget.criteria,
       'total': widget.total,
       'extras': widget.extras,
       'guest': widget.guest,
-      'last4': _cardNumberController.text.substring(
-          _cardNumberController.text.length - 4),
+      'last4': _cardNumberController.text
+          .substring(_cardNumberController.text.length - 4),
     });
+    if (mounted) setState(() => _isProcessing = false);
+  }
+
+  Future<void> _payWithCrypto() async {
+    final total = widget.total ?? 0;
+    if (total < 0.50) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('The amount is too low for a crypto payment.')),
+      );
+      return;
+    }
+
+    setState(() => _isProcessing = true);
+
+    final car = widget.car;
+    final summary =
+    car == null ? 'Carlton car rental' : 'Carlton car rental (${car.name})';
+
+    final result = await Navigator.of(context).push<CoinGateCheckoutResult>(
+      MaterialPageRoute(
+        builder: (_) => CoinGateCheckoutScreen(
+          amount: total,
+          summary: summary,
+          referencePrefix: 'car',
+        ),
+      ),
+    );
+    if (!mounted) return;
+
+    if (result == null) {
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Crypto payment was not completed.')),
+      );
+      return;
+    }
+
+    _paidCrypto = result;
+    await _completeCryptoBooking(result);
+  }
+
+  Future<void> _completeCryptoBooking(CoinGateCheckoutResult paid) async {
+    setState(() {
+      _isProcessing = true;
+      _processingNote = 'Confirming your payment…';
+    });
+
+    try {
+      final saved = await _createBookingWithRetry(_buildBookingPayload(paid));
+      if (!mounted) return;
+
+      final session = getIt<BookingSession>();
+      session.paymentMethod = 'crypto';
+      final reference = saved['reference']?.toString();
+      session.bookingReference =
+      (reference == null || reference.isEmpty) ? _bookingReference : reference;
+
+      if (saved['supplierBookingPending'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Payment received. The rental company has not confirmed the '
+                    'reservation yet, our team will follow up.'),
+            duration: Duration(seconds: 6),
+          ),
+        );
+      }
+
+      _paidCrypto = null;
+      await context.push('/car-search/confirmation', extra: {
+        'car': widget.car,
+        'criteria': widget.criteria,
+        'total': widget.total,
+        'extras': widget.extras,
+        'guest': widget.guest,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      final message = e.toString().replaceFirst('Exception: ', '');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isProcessing = false;
+          _processingNote = null;
+        });
+      }
+    }
+  }
+
+
+  Future<Map<String, dynamic>> _createBookingWithRetry(
+      Map<String, dynamic> payload) async {
+    const maxAttempts = 6;
+    for (var attempt = 1;; attempt++) {
+      try {
+        return await getIt<CarRepository>().createBooking(payload);
+      } catch (e) {
+        final message = e.toString().replaceFirst('Exception: ', '');
+        final stillPending =
+        message.toLowerCase().contains('not been completed');
+        if (!stillPending || attempt >= maxAttempts) {
+          throw Exception(message);
+        }
+        await Future<void>.delayed(const Duration(seconds: 5));
+        if (!mounted) throw Exception('Cancelled.');
+      }
+    }
+  }
+
+  String _guestValue(List<String> keys) {
+    for (final key in keys) {
+      final value = widget.guest[key]?.trim();
+      if (value != null && value.isNotEmpty) return value;
+    }
+    return '';
+  }
+
+  Map<String, dynamic> _buildBookingPayload(CoinGateCheckoutResult paid) {
+    final car = widget.car;
+    final criteria = widget.criteria;
+    final dateFormat = DateFormat('yyyy-MM-dd');
+
+    final total = double.parse((widget.total ?? 0).toStringAsFixed(2));
+
+    var firstName = _guestValue(['firstName', 'first_name', 'firstname']);
+    var lastName = _guestValue(['lastName', 'last_name', 'lastname']);
+    if (firstName.isEmpty && lastName.isEmpty) {
+      final parts = _guestValue(['name', 'fullName', 'full_name'])
+          .split(' ')
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (parts.isNotEmpty) {
+        firstName = parts.first;
+        lastName = parts.length > 1 ? parts.sublist(1).join(' ') : '';
+      }
+    }
+
+    final pickup = criteria?.pickupLocation ?? '';
+    final sameDropoff = criteria?.sameDropoff ?? true;
+    final dropoff = sameDropoff ? pickup : (criteria?.dropoffLocation ?? pickup);
+
+    return {
+      'reference': _bookingReference,
+      'paymentMethod': 'crypto',
+      'coinGateOrderId': paid.orderId,
+      'total': total,
+      'currency': 'GBP',
+      'bookedAt': DateTime.now().toUtc().toIso8601String(),
+      'vehicle': {
+        'id': car?.id.toString() ?? '',
+        'name': car?.name ?? '',
+      },
+      'company': {'name': car?.companyName ?? ''},
+      'rentalDays': criteria?.rentalDays ?? 1,
+      'searchParams': {
+        'pickupLocation': pickup,
+        'dropoffLocation': dropoff,
+        'sameDropoff': sameDropoff,
+        if (criteria != null) 'pickupDate': dateFormat.format(criteria.pickupDate),
+        if (criteria != null) 'returnDate': dateFormat.format(criteria.returnDate),
+        'pickupTime': criteria?.pickupTime,
+        'returnTime': criteria?.returnTime,
+        'driverAge': criteria?.driverAge,
+      },
+      'pickupLocation': {'name': pickup, 'city': pickup},
+      'dropoffLocation': {'name': dropoff, 'city': dropoff},
+      'leadDriver': {
+        'firstName': firstName,
+        'lastName': lastName,
+        'email': _guestValue(['email']),
+        'phone': _guestValue(['phone', 'mobile', 'phoneNumber']),
+      },
+      'extras': widget.extras
+          .map((name) => {
+        'id': name,
+        'name': name,
+        'price': 0,
+        'quantity': 1,
+      })
+          .toList(),
+    };
   }
 }

@@ -33,6 +33,7 @@ abstract class BookingRemoteDatasource {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   });
 
   Future<AmadeusVerifyResponse> amadeusVerify({
@@ -78,6 +79,7 @@ abstract class BookingRemoteDatasource {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   });
 
   Future<BookingModel> finalizeBookingPayment({

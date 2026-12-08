@@ -16,7 +16,7 @@ class CarRepositoryImpl implements CarRepository {
   Future<List<CarVehicle>> searchCars(CarSearchCriteria criteria) async {
     try {
       final response =
-          await _apiClient.get<dynamic>('/car-hire/search', query: {
+      await _apiClient.get<dynamic>('/car-hire/search', query: {
         'pickupLocation': criteria.pickupLocation,
         'dropoffLocation': criteria.dropoffLocation,
         'sameDropoff': criteria.sameDropoff,
@@ -37,6 +37,27 @@ class CarRepositoryImpl implements CarRepository {
       final data = error.response?.data;
       final message = data is Map ? data['message']?.toString() : null;
       throw Exception(message ?? 'Unable to load cars. Please try again.');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> createBooking(
+      Map<String, dynamic> booking) async {
+    try {
+      final response = await _apiClient.post<dynamic>(
+        '/car-hire/bookings',
+        data: booking,
+      );
+      final data = response.data;
+      if (data is Map) return Map<String, dynamic>.from(data);
+      throw Exception('Invalid booking response from the server.');
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      final message = data is Map
+          ? (data['message'] ?? data['error'])?.toString()
+          : null;
+      throw Exception(
+          message ?? 'Unable to create the car booking. Please try again.');
     }
   }
 }

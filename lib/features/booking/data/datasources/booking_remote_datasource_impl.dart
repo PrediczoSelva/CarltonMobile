@@ -78,14 +78,14 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
   Future<List<ScheduleChange>> getScheduleChanges() async {
     try {
       final response =
-          await _apiClient.get<dynamic>('$_basePath/schedule-changes');
+      await _apiClient.get<dynamic>('$_basePath/schedule-changes');
       final data = response.data;
       if (data == null) return [];
       final list = data is List
           ? data
           : (data as Map<String, dynamic>)['scheduleChanges']
-                  as List<dynamic>? ??
-              [];
+      as List<dynamic>? ??
+          [];
       return list
           .map((json) => ScheduleChange.fromJson(json as Map<String, dynamic>))
           .toList();
@@ -156,9 +156,10 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   }) async {
     final path =
-        isGuest ? '$_basePath/atlas/guest/book' : '$_basePath/atlas/book';
+    isGuest ? '$_basePath/atlas/guest/book' : '$_basePath/atlas/book';
     try {
       final response = await _apiClient.post<dynamic>(
         path,
@@ -171,6 +172,7 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
           'quotedTotal': quotedTotal,
           if (flightSnapshotJson != null)
             'flightSnapshotJson': flightSnapshotJson,
+          'deferCarltonPayment': deferCarltonPayment,
         },
       );
       final data = response.data as Map<String, dynamic>;
@@ -229,7 +231,7 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
     bool deferCarltonPayment = false,
   }) async {
     final path =
-        isGuest ? '$_basePath/amadeus/guest/book' : '$_basePath/amadeus/book';
+    isGuest ? '$_basePath/amadeus/guest/book' : '$_basePath/amadeus/book';
     try {
       final response = await _apiClient.post<dynamic>(
         path,
@@ -310,13 +312,14 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   }) async {
     final path = isGuest
         ? '$_travelportBasePath/guest/book'
         : '$_travelportBasePath/book';
     try {
       debugPrint(
-          '[Travelport] book path=$path fareKey=$fareKey passengers=${passengers.length} quotedTotal=$quotedTotal');
+          '[Travelport] book path=$path fareKey=$fareKey passengers=${passengers.length} quotedTotal=$quotedTotal defer=$deferCarltonPayment');
       final response = await _apiClient.post<dynamic>(
         path,
         data: {
@@ -329,6 +332,7 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
           'providerBaseFare': providerBaseFare,
           if (flightSnapshotJson != null)
             'flightSnapshotJson': flightSnapshotJson,
+          'deferCarltonPayment': deferCarltonPayment,
         },
       );
       debugPrint('[Travelport] book response: ${response.data}');
@@ -438,9 +442,9 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
         if (statusCode == 400) {
           final message = data is Map
               ? (data['message'] as String?) ??
-                  (data['errors'] is List
-                      ? (data['errors'] as List).first.toString()
-                      : 'Invalid request.')
+              (data['errors'] is List
+                  ? (data['errors'] as List).first.toString()
+                  : 'Invalid request.')
               : 'Invalid request.';
           return Exception(message);
         }

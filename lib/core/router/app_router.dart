@@ -17,6 +17,7 @@ import '../../features/booking/presentation/screens/card_payment_screen.dart';
 import '../../features/booking/presentation/screens/wallet_payment_screen.dart';
 import '../../features/booking/presentation/screens/paypal_payment_screen.dart';
 import '../../features/booking/presentation/screens/barclays_payment_screen.dart';
+import '../../features/booking/presentation/screens/crypto_payment_screen.dart';
 import '../../features/booking/presentation/screens/flight_schedule_change_screen.dart';
 import '../../features/booking/presentation/screens/schedule_change_screen.dart';
 import '../../features/booking/presentation/screens/payment_method_selection_screen.dart';
@@ -76,6 +77,7 @@ abstract class AppRoutes {
   static const walletPayment = '/booking/payment/wallet';
   static const paypalPayment = '/booking/payment/paypal';
   static const barclaysPayment = '/booking/payment/barclays';
+  static const cryptoPayment = '/booking/payment/crypto';
   static const paymentProcessing = '/booking/payment/process';
   static const bookingConfirmation = '/booking/confirmation';
   static const myTrips = '/my-trips';
@@ -301,8 +303,8 @@ final GoRouter appRouter = GoRouter(
                     : const [],
                 guest: extra['guest'] is Map
                     ? (extra['guest'] as Map).map(
-                        (key, value) => MapEntry('$key', '$value'),
-                      )
+                      (key, value) => MapEntry('$key', '$value'),
+                )
                     : const {},
                 last4: extra['last4'] as String?,
               );
@@ -402,6 +404,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: AppRoutes.barclaysPayment,
           builder: (context, state) => const BarclaysPaymentScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.cryptoPayment,
+          builder: (context, state) => const CryptoPaymentScreen(),
         ),
         GoRoute(
           path: AppRoutes.paymentProcessing,
