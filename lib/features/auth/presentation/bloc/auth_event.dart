@@ -1,10 +1,10 @@
 sealed class AuthEvent {}
 
 class AuthLoginRequested extends AuthEvent {
-  final String username;
+  final String email;
   final String password;
 
-  AuthLoginRequested({required this.username, required this.password});
+  AuthLoginRequested({required this.email, required this.password});
 }
 
 class AuthRegisterRequested extends AuthEvent {
