@@ -458,4 +458,25 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get select => 'Sélectionner';
+
+  @override
+  String get skipForNow => 'Continuer sans se connecter';
+
+  @override
+  String get createAccount => 'Créer un compte';
+
+  @override
+  String get guestProfileTitle => 'Vous naviguez en tant qu’invité';
+
+  @override
+  String get guestProfileMessage =>
+      'Connectez-vous ou créez un compte pour accéder à votre profil et gérer vos réservations.';
+
+  @override
+  String get signInToAccessBookings =>
+      'Connectez-vous pour accéder à mes réservations';
+
+  @override
+  String get guestBookingsMessage =>
+      'Vos réservations sont associées à votre compte. Connectez-vous ou créez un compte pour les consulter et les gérer.';
 }
