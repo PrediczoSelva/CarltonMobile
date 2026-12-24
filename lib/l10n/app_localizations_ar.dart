@@ -450,4 +450,24 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get select => 'اختيار';
+
+  @override
+  String get skipForNow => 'المتابعة كضيف';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get guestProfileTitle => 'أنت تتصفح كضيف';
+
+  @override
+  String get guestProfileMessage =>
+      'سجّل الدخول أو أنشئ حسابًا للوصول إلى ملفك الشخصي وإدارة حجوزاتك.';
+
+  @override
+  String get signInToAccessBookings => 'سجّل الدخول للوصول إلى حجوزاتي';
+
+  @override
+  String get guestBookingsMessage =>
+      'حجوزاتك مرتبطة بحسابك. سجّل الدخول أو أنشئ حسابًا لعرضها وإدارتها.';
 }
