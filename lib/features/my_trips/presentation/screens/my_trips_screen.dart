@@ -21,10 +21,13 @@ import '../../../booking/presentation/bloc/booking_bloc.dart';
 import '../../../booking/presentation/bloc/booking_event.dart';
 import '../../../booking/presentation/bloc/booking_state.dart';
 import '../../../booking/presentation/screens/flight_schedule_change_screen.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../flight/domain/entities/flight.dart';
 import '../../../flight/domain/entities/flight_search_criteria.dart';
 import '../../../booking/domain/entities/booking_session.dart';
 import '../../../booking/domain/entities/passenger.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class MyTripsScreen extends StatefulWidget {
   const MyTripsScreen({super.key});
@@ -47,10 +50,14 @@ class _MyTripsScreenState extends State<MyTripsScreen>
   void initState() {
     super.initState();
     _serviceTabController = TabController(length: 4, vsync: this);
-    _loadLocalBookings();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<BookingBloc>().add(GetUserBookingsRequested());
-    });
+    if (context.read<AuthBloc>().state is AuthAuthenticated) {
+      _loadLocalBookings();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && context.read<AuthBloc>().state is AuthAuthenticated) {
+          context.read<BookingBloc>().add(GetUserBookingsRequested());
+        }
+      });
+    }
   }
 
   Future<void> _loadLocalBookings() async {
@@ -129,48 +136,101 @@ class _MyTripsScreenState extends State<MyTripsScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      body: BlocBuilder<BookingBloc, BookingState>(
-        builder: (context, state) {
-          List<Booking> allBookings = [];
-          
-          if (state is BookingsListLoaded) {
-            allBookings.addAll(state.bookings);
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              for (final booking in state.bookings) {
-                _checkScheduleChange(context, booking);
+      body: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          if (authState is! AuthAuthenticated) {
+            return _buildGuestPrompt();
+          }
+          return BlocBuilder<BookingBloc, BookingState>(
+            builder: (context, state) {
+              List<Booking> allBookings = [];
+
+              if (state is BookingsListLoaded) {
+                allBookings.addAll(state.bookings);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  for (final booking in state.bookings) {
+                    _checkScheduleChange(context, booking);
+                  }
+                });
               }
-            });
-          }
-          
-          // Add local bookings
-          allBookings.addAll(_localBookings);
-          
-          // Remove duplicates by PNR
-          final seen = <String>{};
-          allBookings = allBookings.where((b) {
-            final key = b.pnr.isNotEmpty ? b.pnr : 'id_${b.id}';
-            if (seen.contains(key)) return false;
-            seen.add(key);
-            return true;
-          }).toList();
 
-          if (allBookings.isEmpty && state is! BookingLoading) {
-            return _buildEmpty();
-          }
-          
-          if (state is BookingCancelled) {
-            context.read<BookingBloc>().add(GetUserBookingsRequested());
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          }
-          
-          if (state is BookingError && allBookings.isEmpty) {
-            return _buildError(state.message);
-          }
+              // Add local bookings
+              allBookings.addAll(_localBookings);
 
-          return _buildTabbedView(allBookings);
+              // Remove duplicates by PNR
+              final seen = <String>{};
+              allBookings = allBookings.where((b) {
+                final key = b.pnr.isNotEmpty ? b.pnr : 'id_${b.id}';
+                if (seen.contains(key)) return false;
+                seen.add(key);
+                return true;
+              }).toList();
+
+              if (allBookings.isEmpty && state is! BookingLoading) {
+                return _buildEmpty();
+              }
+
+              if (state is BookingCancelled) {
+                context.read<BookingBloc>().add(GetUserBookingsRequested());
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
+              }
+
+              if (state is BookingError && allBookings.isEmpty) {
+                return _buildError(state.message);
+              }
+
+              return _buildTabbedView(allBookings);
+            },
+          );
         },
+      ),
+    );
+  }
+
+  Widget _buildGuestPrompt() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.airplane_ticket_outlined,
+              size: 64,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)!.signInToAccessBookings,
+              style: AppTextStyles.h4,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppLocalizations.of(context)!.guestBookingsMessage,
+              style: AppTextStyles.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => context.push(AppRoutes.login),
+                child: Text(AppLocalizations.of(context)!.signIn),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => context.push(AppRoutes.signup),
+                child: Text(AppLocalizations.of(context)!.createAccount),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
