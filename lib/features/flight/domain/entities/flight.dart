@@ -42,15 +42,19 @@ class Flight {
       return null;
     }
 
-    int _i(dynamic a, [dynamic b, dynamic c, dynamic d]) {
-      for (final v in [a, b, c, d]) {
+    int? _i(dynamic a, [dynamic b, dynamic c, dynamic d, dynamic e, dynamic f, dynamic g, dynamic h]) {
+      for (final v in [a, b, c, d, e, f, g, h]) {
         if (v is int) return v;
         if (v is String) {
           final parsed = int.tryParse(v);
           if (parsed != null) return parsed;
         }
+        if (v is List && v.isNotEmpty) {
+          // For segmentKeys, use hash
+          return v.join('|').hashCode.abs();
+        }
       }
-      return 0;
+      return null;
     }
 
     num? _n(dynamic a, [dynamic b, dynamic c, dynamic d, dynamic e]) {
@@ -74,13 +78,40 @@ class Flight {
       return null;
     }
 
+    int _generateIdFromData(Map<String, dynamic> json) {
+      // Try to generate a stable ID from available data
+      final segments = json['segmentKeys'] as List<dynamic>?;
+      final providerOfferId = json['providerOfferId'] as String?;
+      final bookingKey = json['bookingKey'] as String?;
+
+      if (segments != null && segments.isNotEmpty) {
+        final combined = segments.join('|');
+        return combined.hashCode.abs();
+      }
+      if (providerOfferId != null && providerOfferId.isNotEmpty) {
+        return providerOfferId.hashCode.abs();
+      }
+      if (bookingKey != null && bookingKey.isNotEmpty) {
+        return bookingKey.hashCode.abs();
+      }
+      // Fallback: hash from flight code + origin + destination + departure
+      final code = json['flightCode'] as String? ?? '';
+      final origin = json['origin'] as String? ?? '';
+      final dest = json['destination'] as String? ?? '';
+      final dep = json['departureTime'] as String? ?? '';
+      return '$code|$origin|$dest|$dep'.hashCode.abs();
+    }
+
     final route = json['route'] as Map<String, dynamic>? ??
         json['Route'] as Map<String, dynamic>?;
     final priceObj =
         json['price'] is Map ? json['price'] as Map<String, dynamic> : null;
 
     return Flight(
-      id: _i(json['id'], json['flightId'], json['Id'], json['flightID']),
+      id: _i(json['id'], json['flightId'], json['Id'], json['flightID'],
+            json['providerOfferId'], json['provider_offer_id'],
+            json['segmentKeys'], json['bookingKey']) ??
+        _generateIdFromData(json),
       airline: _s(json['airline'], json['airlineName'], json['Airline'],
               json['carrier'], json['carrierName']) ??
           '',
@@ -123,8 +154,9 @@ class Flight {
       duration: _s(json['duration'], json['travelTime'], json['Duration'],
               json['journeyTime'], json['flightDuration']) ??
           '',
-      stops: _i(json['stops'], json['numberOfStops'], json['Stops'],
-          json['stopCount']),
+stops: _i(json['stops'], json['numberOfStops'], json['Stops'],
+            json['stopCount']) ??
+        0,
       stopLocations: (json['stopLocations'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
@@ -151,8 +183,9 @@ class Flight {
       source: _s(json['source'], json['Source'], json['dataSource'],
               json['DataSource']) ??
           '',
-      seatsAvailable: _i(json['seatsAvailable'], json['SeatsAvailable'],
-          json['seatsAvailable'], json['SeatsAvailable']),
+seatsAvailable: _i(json['seatsAvailable'], json['SeatsAvailable'],
+            json['seatsAvailable'], json['SeatsAvailable']) ??
+        0,
       segmentKeys: (json['segmentKeys'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??

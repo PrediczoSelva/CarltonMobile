@@ -43,16 +43,20 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
   @override
   Future<List<BookingModel>> getUserBookings() async {
     try {
+      debugPrint('[BookingAPI] GET $_basePath');
       final response = await _apiClient.get<dynamic>(_basePath);
+      debugPrint('[BookingAPI] Response status: ${response.statusCode}, data: ${response.data}');
       final data = response.data;
       if (data == null) return [];
       final List<dynamic> list = data is List
           ? data
           : (data as Map<String, dynamic>)['bookings'] as List<dynamic>? ?? [];
+      debugPrint('[BookingAPI] Parsed ${list.length} bookings');
       return list
           .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
+      debugPrint('[BookingAPI] Error: ${e.response?.statusCode}, ${e.response?.data}');
       throw _handleDioError(e);
     }
   }
@@ -329,6 +333,8 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
           'providerBaseFare': providerBaseFare,
           if (flightSnapshotJson != null)
             'flightSnapshotJson': flightSnapshotJson,
+          if (stripePaymentIntentId != null && stripePaymentIntentId.isNotEmpty)
+            'stripePaymentIntentId': stripePaymentIntentId,
         },
       );
       debugPrint('[Travelport] book response: ${response.data}');

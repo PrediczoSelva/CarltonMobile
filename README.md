@@ -100,6 +100,10 @@ The Android emulator reaches services running on the development machine via
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5193/api
 ```
 
+The API client sends the configured `APP_CODE` as the `X-App-Code` header.
+This app defaults to `CLFLIGHT`; override it with `--dart-define=APP_CODE=...`
+if the backend is configured with a different code.
+
 If more than one device is connected, specify the device:
 
 ```bash
@@ -130,6 +134,7 @@ credentials on the backend:
 ```bash
 flutter run -d <device-id> \
   --dart-define=API_BASE_URL=http://10.0.2.2:5193/api \
+  --dart-define=APP_CODE=CLFLIGHT \
   --dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_xxx \
   --dart-define=PAYPAL_CLIENT_ID=xxx
 ```
@@ -139,6 +144,7 @@ Alternatively, create a local, untracked `env.json` and run:
 ```json
 {
   "API_BASE_URL": "http://10.0.2.2:5193/api",
+  "APP_CODE": "CLFLIGHT",
   "STRIPE_PUBLISHABLE_KEY": "pk_test_xxx",
   "PAYPAL_CLIENT_ID": "xxx"
 }
@@ -148,9 +154,9 @@ Alternatively, create a local, untracked `env.json` and run:
 flutter run -d <device-id> --dart-define-from-file=env.json
 ```
 
-Add `env.json` to `.gitignore` before putting real values in it. The app
-defaults to `http://10.0.2.2:5193/api`, so Android emulator development also
-works with just `flutter run` when the backend uses that port.
+`env.json` is already ignored by Git. The app defaults to
+`http://10.0.2.2:5193/api`, so Android emulator development also works with
+just `flutter run` when the backend uses that port.
 
 ### Test credentials
 

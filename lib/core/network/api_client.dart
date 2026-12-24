@@ -14,7 +14,10 @@ class ApiClient {
         baseUrl: AppConstants.apiBaseUrl,
         connectTimeout: AppConstants.connectTimeout,
         receiveTimeout: AppConstants.receiveTimeout,
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Content-Type': 'application/json',
+          'X-App-Code': AppConstants.appCode,
+        },
       ),
     );
 

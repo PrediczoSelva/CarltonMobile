@@ -14,14 +14,17 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../booking/data/services/local_booking_service.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/domain/repositories/booking_repository.dart';
 import '../../../booking/presentation/bloc/booking_bloc.dart';
 import '../../../booking/presentation/bloc/booking_event.dart';
 import '../../../booking/presentation/bloc/booking_state.dart';
 import '../../../booking/presentation/screens/flight_schedule_change_screen.dart';
+import '../../../flight/domain/entities/flight.dart';
 import '../../../flight/domain/entities/flight_search_criteria.dart';
 import '../../../booking/domain/entities/booking_session.dart';
+import '../../../booking/domain/entities/passenger.dart';
 
 class MyTripsScreen extends StatefulWidget {
   const MyTripsScreen({super.key});
@@ -38,14 +41,65 @@ class _MyTripsScreenState extends State<MyTripsScreen>
   int? _selectedBookingId;
   int? _hoveredBookingId;
   late TabController _serviceTabController;
+  List<Booking> _localBookings = [];
 
   @override
   void initState() {
     super.initState();
     _serviceTabController = TabController(length: 4, vsync: this);
+    _loadLocalBookings();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<BookingBloc>().add(GetUserBookingsRequested());
     });
+  }
+
+  Future<void> _loadLocalBookings() async {
+    try {
+      final local = LocalBookingService.getAllBookings();
+      setState(() {
+        _localBookings = local.map((json) => _bookingFromLocalJson(json)).toList();
+      });
+    } catch (_) {}
+  }
+
+  Booking _bookingFromLocalJson(Map<String, dynamic> json) {
+    return Booking(
+      id: json['id'] as int? ?? 0,
+      pnr: json['pnr'] as String? ?? '',
+      flight: Flight(
+        id: json['id'] as int? ?? 0,
+        airline: json['airline'] as String? ?? '',
+        flightCode: json['flightCode'] as String? ?? '',
+        origin: json['origin'] as String? ?? '',
+        destination: json['destination'] as String? ?? '',
+        departureTime: DateTime.tryParse(json['departureTime'] as String? ?? '') ?? DateTime.now(),
+        arrivalTime: DateTime.tryParse(json['arrivalTime'] as String? ?? '') ?? DateTime.now(),
+        duration: '',
+        stops: 0,
+        stopLocations: const [],
+        price: (json['price'] as num?)?.toDouble() ?? 0.0,
+        currency: json['currency'] as String? ?? 'GBP',
+        aircraft: '',
+        source: json['source'] as String? ?? '',
+      ),
+      passengers: (json['passengers'] as List<dynamic>?)
+              ?.map((p) => Passenger(
+                    firstName: p['firstName'] as String? ?? '',
+                    lastName: p['lastName'] as String? ?? '',
+                    passengerType: p['passengerType'] as int?,
+                    dateOfBirth: DateTime.tryParse(p['dateOfBirth'] as String? ?? ''),
+                    passportNumber: p['passportNumber'] as String?,
+                    country: p['nationality'] as String?,
+                  ))
+              .toList() ??
+          [],
+      contactEmail: json['contactEmail'] as String? ?? '',
+      contactPhone: json['contactPhone'] as String? ?? '',
+      totalPrice: (json['price'] as num?)?.toDouble() ?? 0.0,
+      currency: json['currency'] as String? ?? 'GBP',
+      status: json['status'] as String? ?? 'Confirmed',
+      bookingDate: DateTime.tryParse(json['bookingDate'] as String? ?? '') ?? DateTime.now(),
+    );
   }
 
   @override
@@ -77,29 +131,45 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       ),
       body: BlocBuilder<BookingBloc, BookingState>(
         builder: (context, state) {
-          if (state is BookingLoading) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          }
+          List<Booking> allBookings = [];
+          
           if (state is BookingsListLoaded) {
+            allBookings.addAll(state.bookings);
             WidgetsBinding.instance.addPostFrameCallback((_) {
               for (final booking in state.bookings) {
                 _checkScheduleChange(context, booking);
               }
             });
-            return _buildTabbedView(state.bookings);
           }
+          
+          // Add local bookings
+          allBookings.addAll(_localBookings);
+          
+          // Remove duplicates by PNR
+          final seen = <String>{};
+          allBookings = allBookings.where((b) {
+            final key = b.pnr.isNotEmpty ? b.pnr : 'id_${b.id}';
+            if (seen.contains(key)) return false;
+            seen.add(key);
+            return true;
+          }).toList();
+
+          if (allBookings.isEmpty && state is! BookingLoading) {
+            return _buildEmpty();
+          }
+          
           if (state is BookingCancelled) {
             context.read<BookingBloc>().add(GetUserBookingsRequested());
             return const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             );
           }
-          if (state is BookingError) {
+          
+          if (state is BookingError && allBookings.isEmpty) {
             return _buildError(state.message);
           }
-          return _buildEmpty();
+
+          return _buildTabbedView(allBookings);
         },
       ),
     );
