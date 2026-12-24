@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     context.read<AuthBloc>().add(
           AuthLoginRequested(
-            username: email,
+            email: email,
             password: password,
           ),
         );
