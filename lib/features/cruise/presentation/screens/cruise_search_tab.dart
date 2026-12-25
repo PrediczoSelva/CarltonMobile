@@ -8,6 +8,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../data/repositories/cruise_repository.dart';
+import '../../domain/entities/cruise_destination.dart';
 import '../../domain/entities/cruise_search_criteria.dart';
 import 'cruise_results_screen.dart';
 
@@ -19,14 +20,18 @@ class CruiseSearchTab extends StatefulWidget {
 }
 
 class _CruiseSearchTabState extends State<CruiseSearchTab> {
-  final _destinationController = TextEditingController();
   final _departurePortController = TextEditingController();
   late final CruiseRepository _repository;
+  FocusNode? _destinationFocusNode;
 
+  String _destination = '';
   String _departureMonth = '';
   String _duration = 'all';
   int _cabins = 1;
   bool _loading = false;
+  bool _destinationsLoading = true;
+  String? _destinationsError;
+  List<CruiseDestination> _destinations = const [];
 
   static const _months = [
     '2026-09',
@@ -56,14 +61,32 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
     _repository = getIt<CruiseRepository>();
     _apiClient = getIt<ApiClient>();
     _authRepository = getIt<AuthRepository>();
+    _loadDestinations();
     _loadSavedTravellers();
   }
 
   @override
   void dispose() {
-    _destinationController.dispose();
     _departurePortController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadDestinations() async {
+    try {
+      final destinations = await _repository.getDestinations();
+      if (!mounted) return;
+      setState(() {
+        _destinations = destinations;
+        _destinationsLoading = false;
+        _destinationsError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _destinationsLoading = false;
+        _destinationsError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
   }
 
   Future<void> _loadSavedTravellers() async {
@@ -75,14 +98,14 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
       }
     } catch (_) {
       try {
-      final user = await _authRepository.getCurrentUser();
-      _loggedInTraveller = {
-        'id': -1,
-        'firstName': '',
-        'lastName': '',
-        'name': user.name,
-      };
-    } catch (_) {}
+        final user = await _authRepository.getCurrentUser();
+        _loggedInTraveller = {
+          'id': -1,
+          'firstName': '',
+          'lastName': '',
+          'name': user.name,
+        };
+      } catch (_) {}
     }
 
     try {
@@ -195,9 +218,9 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
           bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
         child: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: SingleChildScrollView(
@@ -227,7 +250,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
                 Text('Relationship', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.relationship.text.isEmpty
+                  initialValue: controller.relationship.text.isEmpty
                       ? null
                       : controller.relationship.text,
                   decoration: const InputDecoration(
@@ -256,7 +279,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
                 Text('Passenger Type', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.passengerType.text.isEmpty
+                  initialValue: controller.passengerType.text.isEmpty
                       ? null
                       : controller.passengerType.text,
                   decoration: const InputDecoration(
@@ -410,7 +433,8 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
                           if (dob == null || dob.isAfter(DateTime.now())) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Please enter a valid date of birth'),
+                                content:
+                                    Text('Please enter a valid date of birth'),
                               ),
                             );
                             return;
@@ -504,6 +528,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now().add(const Duration(days: 365 * 80)),
     );
+    if (!context.mounted) return;
     if (picked != null) {
       final dateStr =
           '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
@@ -528,7 +553,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
           .map((id) => id != null ? 1 : 0)
           .reduce((a, b) => a + b);
       final criteria = CruiseSearchCriteria(
-        destination: _destinationController.text.trim(),
+        destination: _destination.trim(),
         departurePort: _departurePortController.text.trim(),
         departureMonth: _departureMonth,
         duration: _duration,
@@ -537,10 +562,13 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
       );
       final cruises = await _repository.searchCruises(criteria);
       if (!mounted) return;
-      context.push(
+      final modifySearch = await context.push<bool>(
         '/cruises/results',
         extra: CruiseSearchResultArgs(criteria: criteria, cruises: cruises),
       );
+      if (modifySearch == true && mounted) {
+        _destinationFocusNode?.requestFocus();
+      }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -576,8 +604,80 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
                   .copyWith(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 24),
-            _textField('Destination', _destinationController,
-                Icons.explore_outlined, 'Any destination'),
+            Autocomplete<CruiseDestination>(
+              initialValue: TextEditingValue(text: _destination),
+              displayStringForOption: (destination) => destination.name,
+              optionsBuilder: (value) {
+                final query = value.text.trim().toLowerCase();
+                final matching = query.isEmpty
+                    ? _destinations
+                    : _destinations.where((destination) =>
+                        destination.name.toLowerCase().contains(query));
+                return matching.take(8);
+              },
+              onSelected: (destination) => _destination = destination.name,
+              optionsViewBuilder: (context, onSelected, options) => Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(12),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView(
+                      padding: EdgeInsets.zero,
+                      shrinkWrap: true,
+                      children: options
+                          .map((destination) => ListTile(
+                                title: Text(destination.name),
+                                subtitle: destination.tagline.isEmpty
+                                    ? null
+                                    : Text(destination.tagline),
+                                trailing: Text(
+                                  '${destination.cruisesCount}',
+                                  style: AppTextStyles.bodySmall,
+                                ),
+                                onTap: () => onSelected(destination),
+                              ))
+                          .toList(),
+                    ),
+                  ),
+                ),
+              ),
+              fieldViewBuilder:
+                  (context, controller, focusNode, onFieldSubmitted) {
+                _destinationFocusNode = focusNode;
+                return TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  onChanged: (value) => _destination = value,
+                  onSubmitted: (_) => onFieldSubmitted(),
+                  decoration: InputDecoration(
+                    labelText: 'Destination',
+                    hintText: 'Any destination',
+                    prefixIcon: const Icon(Icons.explore_outlined),
+                    suffixIcon: _destinationsLoading
+                        ? const Padding(
+                            padding: EdgeInsets.all(14),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : null,
+                  ),
+                );
+              },
+            ),
+            if (_destinationsError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Destination suggestions unavailable: $_destinationsError',
+                  style:
+                      AppTextStyles.bodySmall.copyWith(color: AppColors.error),
+                ),
+              ),
             const SizedBox(height: 16),
             _textField('Departure port', _departurePortController,
                 Icons.anchor_outlined, 'Any port / no-fly UK'),
@@ -625,7 +725,8 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
                 children: [
                   GestureDetector(
                     onTap: () {
-                      setState(() => _travellersExpanded = !_travellersExpanded);
+                      setState(
+                          () => _travellersExpanded = !_travellersExpanded);
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(

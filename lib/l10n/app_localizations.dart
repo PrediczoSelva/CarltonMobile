@@ -963,6 +963,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select'**
   String get select;
+
+  /// No description provided for @skipForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get skipForNow;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @guestProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re browsing as a guest'**
+  String get guestProfileTitle;
+
+  /// No description provided for @guestProfileMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in or create an account to access your profile and manage your bookings.'**
+  String get guestProfileMessage;
+
+  /// No description provided for @signInToAccessBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to access My Bookings'**
+  String get signInToAccessBookings;
+
+  /// No description provided for @guestBookingsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bookings are linked to your account. Sign in or create an account to view and manage them.'**
+  String get guestBookingsMessage;
 }
 
 class _AppLocalizationsDelegate

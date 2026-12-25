@@ -23,8 +23,54 @@ class ProfileScreen extends StatelessWidget {
           if (state is AuthAuthenticated) {
             return _buildProfile(context, state.user);
           }
-          return Center(child: Text(AppLocalizations.of(context)!.noUserData));
+          return _buildGuestProfile(context);
         },
+      ),
+    );
+  }
+
+  Widget _buildGuestProfile(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.person_outline,
+              size: 64,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)!.guestProfileTitle,
+              style: AppTextStyles.h3,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppLocalizations.of(context)!.guestProfileMessage,
+              style: AppTextStyles.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => context.push(AppRoutes.login),
+                child: Text(AppLocalizations.of(context)!.signIn),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => context.push(AppRoutes.signup),
+                child: Text(AppLocalizations.of(context)!.createAccount),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -451,4 +451,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get select => 'Select';
+
+  @override
+  String get skipForNow => 'Skip for now';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get guestProfileTitle => 'You\'re browsing as a guest';
+
+  @override
+  String get guestProfileMessage =>
+      'Sign in or create an account to access your profile and manage your bookings.';
+
+  @override
+  String get signInToAccessBookings => 'Sign in to access My Bookings';
+
+  @override
+  String get guestBookingsMessage =>
+      'Your bookings are linked to your account. Sign in or create an account to view and manage them.';
 }

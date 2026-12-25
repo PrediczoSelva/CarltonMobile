@@ -144,6 +144,12 @@
   "weatherLookupDescription": "Look up the forecast for any destination before you book.",
   "selectDate": "Select date",
   "select": "Select",
+  "skipForNow": "Skip for now",
+  "createAccount": "Create account",
+  "guestProfileTitle": "You're browsing as a guest",
+  "guestProfileMessage": "Sign in or create an account to access your profile and manage your bookings.",
+  "signInToAccessBookings": "Sign in to access My Bookings",
+  "guestBookingsMessage": "Your bookings are linked to your account. Sign in or create an account to view and manage them.",
   "@version": {
     "placeholders": {
       "version": {}

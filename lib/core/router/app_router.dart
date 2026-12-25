@@ -29,6 +29,11 @@ import '../../features/home/presentation/screens/notifications_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/cruise/presentation/screens/cruise_results_screen.dart';
 import '../../features/cruise/presentation/screens/cruise_details_screen.dart';
+import '../../features/cruise/presentation/screens/cruise_booking_screen.dart';
+import '../../features/cruise/presentation/screens/cruise_barclaycard_screen.dart';
+import '../../features/cruise/presentation/screens/cruise_guest_details_screen.dart';
+import '../../features/cruise/presentation/screens/cruise_payment_screen.dart';
+import '../../features/cruise/presentation/screens/cruise_confirmation_screen.dart';
 import '../../features/cruise/domain/entities/cruise.dart';
 import '../../features/car/presentation/screens/car_results_screen.dart';
 import '../../features/car/presentation/screens/car_details_screen.dart';
@@ -208,9 +213,36 @@ final GoRouter appRouter = GoRouter(
           },
         ),
         GoRoute(
+          path: '/cruises/booking',
+          builder: (context, state) => const CruiseBookingScreen(),
+        ),
+        GoRoute(
+          path: '/cruises/booking/guests',
+          builder: (context, state) => const CruiseGuestDetailsScreen(),
+        ),
+        GoRoute(
+          path: '/cruises/booking/payment',
+          builder: (context, state) => const CruisePaymentScreen(),
+        ),
+        GoRoute(
+          path: '/cruises/booking/barclaycard',
+          builder: (context, state) => const CruiseBarclaycardScreen(),
+        ),
+        GoRoute(
+          path: '/cruises/booking/confirmation',
+          builder: (context, state) => const CruiseConfirmationScreen(),
+        ),
+        GoRoute(
           path: '/cruises/:cruiseId',
           builder: (context, state) {
             final cruise = state.extra;
+            if (cruise is CruiseDetailsArgs) {
+              return CruiseDetailsScreen(
+                cruise: cruise.cruise,
+                guests: cruise.guests,
+                cabinsCount: cruise.cabinsCount,
+              );
+            }
             if (cruise is! Cruise) {
               return const Scaffold(
                 body: Center(child: Text('Cruise details are unavailable.')),
@@ -218,6 +250,11 @@ final GoRouter appRouter = GoRouter(
             }
             return CruiseDetailsScreen(cruise: cruise);
           },
+        ),
+        GoRoute(
+          path: '/return',
+          builder: (context, state) =>
+              CruisePaymentReturnScreen(uri: state.uri),
         ),
         GoRoute(
           path: '/cars/results',
@@ -293,7 +330,7 @@ final GoRouter appRouter = GoRouter(
                 extras: extra['extras'] is List
                     ? (extra['extras'] as List).whereType<String>().toList()
                     : const [],
-                guest: extra.map((key, value) => MapEntry('$key', '$value')),
+                guest: extra.map((key, value) => MapEntry(key, '$value')),
               );
             }
             return const CarPaymentScreen();

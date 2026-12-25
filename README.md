@@ -456,6 +456,11 @@ The app uses **cookie-based JWT authentication** matching the backend's approach
 7. User profile is cached in `flutter_secure_storage` for persistence across app restarts
 8. Splash screen checks for cached user data to determine initial route
 
+Users can choose **Skip for now** on the login screen to enter as a guest.
+Guest users can browse and use the booking flows without an authenticated
+session. My Bookings and Profile show sign-in and account-creation prompts;
+booking history and account-specific features remain available after sign-in.
+
 ## Handling API keys and secrets
 
 Never commit real keys to source control. Configuration is read at build time

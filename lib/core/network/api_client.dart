@@ -16,6 +16,7 @@ class ApiClient {
         receiveTimeout: AppConstants.receiveTimeout,
         headers: {
           'Content-Type': 'application/json',
+          'Accept': 'application/json',
           'X-App-Code': AppConstants.appCode,
         },
       ),
