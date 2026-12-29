@@ -12,6 +12,9 @@ abstract class BookingRepository {
     required List<Passenger> passengers,
     required String contactEmail,
     required String contactPhone,
+    String bookingClass = 'Economy',
+    bool isRoundTrip = false,
+    bool payWithWallet = false,
     String? paymentMethod,
     String? paymentMetadataJson,
   });
