@@ -35,6 +35,9 @@ class BookingRepositoryImpl implements BookingRepository {
     required List<Passenger> passengers,
     required String contactEmail,
     required String contactPhone,
+    String bookingClass = 'Economy',
+    bool isRoundTrip = false,
+    bool payWithWallet = false,
     String? paymentMethod,
     String? paymentMetadataJson,
   }) async {
@@ -43,6 +46,9 @@ class BookingRepositoryImpl implements BookingRepository {
       passengers: passengers,
       contactEmail: contactEmail,
       contactPhone: contactPhone,
+      bookingClass: bookingClass,
+      isRoundTrip: isRoundTrip,
+      payWithWallet: payWithWallet,
       paymentMethod: paymentMethod,
       paymentMetadataJson: paymentMetadataJson,
     );
