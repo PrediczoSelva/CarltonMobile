@@ -28,4 +28,20 @@ void main() {
 
     expect(flight.price, 1250.75);
   });
+
+  test('recognizes Atlas offers by routing identifier when source is missing',
+      () {
+    final flight = Flight.fromJson({
+      'id': 42,
+      'DataSource': 'MultiCity',
+      'AtlasRoutingIdentifier': 'atlas-route-1',
+      'airline': 'Test Airways',
+      'origin': 'CMB',
+      'destination': 'LHR',
+    });
+
+    expect(flight.id, 42);
+    expect(flight.source, 'Atlas');
+    expect(flight.bookingKey, 'atlas-route-1');
+  });
 }
