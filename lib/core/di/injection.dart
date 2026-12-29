@@ -57,7 +57,9 @@ Future<void> setupDependencyInjection() async {
   getIt.registerLazySingleton<LocaleNotifier>(() => LocaleNotifier());
 
   // Networking
-  getIt.registerLazySingleton<ApiClient>(() => ApiClient());
+  getIt.registerLazySingleton<ApiClient>(
+    () => ApiClient(secureStorage: getIt<FlutterSecureStorage>()),
+  );
 
   // Auth
   getIt.registerLazySingleton<AuthRemoteDatasource>(
@@ -142,4 +144,6 @@ Future<void> setupDependencyInjection() async {
   getIt.registerFactory<WalletBloc>(
     () => WalletBloc(getIt<WalletRepository>()),
   );
+
+  await getIt<ApiClient>().restoreCookies();
 }
