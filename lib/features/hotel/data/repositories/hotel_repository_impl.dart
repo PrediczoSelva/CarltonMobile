@@ -16,6 +16,43 @@ class HotelRepositoryImpl implements HotelRepository {
   static final _dateFormat = DateFormat('yyyy-MM-dd');
 
   @override
+  Future<List<HotelBookingConfirmation>> getMyBookings() async {
+    try {
+      final response = await _getMyBookingsResponse();
+      if (response.data is! List) {
+        throw const FormatException(
+          'The hotel booking service returned an unexpected response.',
+        );
+      }
+
+      return (response.data as List).map((item) {
+        if (item is! Map) {
+          throw const FormatException(
+            'The hotel booking service returned an invalid booking.',
+          );
+        }
+        return HotelBookingConfirmation.fromJson(
+          Map<String, dynamic>.from(item),
+        );
+      }).toList(growable: false);
+    } on DioException catch (error) {
+      throw Exception(
+          _apiErrorMessage(error, 'Unable to load hotel bookings.'));
+    }
+  }
+
+  Future<Response<dynamic>> _getMyBookingsResponse() async {
+    try {
+      return await _apiClient.get<dynamic>('/hotels/bookings/my');
+    } on DioException catch (error) {
+      if (error.response?.statusCode != 401) rethrow;
+
+      await _apiClient.post<dynamic>('/Auth/refresh');
+      return _apiClient.get<dynamic>('/hotels/bookings/my');
+    }
+  }
+
+  @override
   Future<List<Hotel>> searchHotels(
     HotelSearchCriteria criteria, {
     int limit = 20,
