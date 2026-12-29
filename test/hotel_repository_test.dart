@@ -171,6 +171,51 @@ void main() {
     expect(offer.taxes, 35);
   });
 
+  test('requests live availability for the selected room quantity', () async {
+    final apiClient = ApiClient();
+    RequestOptions? request;
+    apiClient.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          request = options;
+          handler.resolve(
+            Response<dynamic>(
+              requestOptions: options,
+              data: [
+                {
+                  'OfferId': 'OFFER1',
+                  'RoomName': 'Deluxe room',
+                  'Price': 240,
+                  'Taxes': 35,
+                  'Currency': 'GBP',
+                  'AvailableQuantity': 2,
+                  'MaxOccupancy': 2,
+                },
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    final offers = await HotelRepositoryImpl(apiClient).getHotelOffers(
+      'HOTEL1',
+      HotelSearchCriteria(
+        destination: 'London',
+        checkIn: DateTime(2027, 1, 10),
+        checkOut: DateTime(2027, 1, 12),
+        adults: 2,
+        children: 0,
+        rooms: 1,
+      ),
+      roomQuantity: 2,
+    );
+
+    expect(request!.uri.path, endsWith('/api/hotels/HOTEL1/offers'));
+    expect(request!.uri.queryParameters['rooms'], '2');
+    expect(offers.single.availableQuantity, 2);
+  });
+
   test('persists hotel booking draft and reads the backend draft id', () async {
     final apiClient = ApiClient();
     RequestOptions? request;
