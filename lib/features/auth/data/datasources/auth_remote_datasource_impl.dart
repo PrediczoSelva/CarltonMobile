@@ -73,6 +73,8 @@ class AuthRemoteDatasourceImpl implements AuthRemoteDatasource {
       await _apiClient.post<dynamic>('$_basePath/logout');
     } on DioException catch (e) {
       throw _handleDioError(e);
+    } finally {
+      await _apiClient.clearCookies();
     }
   }
 
