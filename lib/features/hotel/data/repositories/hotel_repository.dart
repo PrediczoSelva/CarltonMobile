@@ -1,7 +1,10 @@
 import '../../domain/entities/hotel.dart';
+import '../../domain/entities/hotel_booking_confirmation.dart';
 import '../../domain/entities/hotel_search_criteria.dart';
 
 abstract class HotelRepository {
+  Future<List<HotelBookingConfirmation>> getMyBookings();
+
   Future<List<Hotel>> searchHotels(
     HotelSearchCriteria criteria, {
     int limit = 20,
@@ -11,6 +14,34 @@ abstract class HotelRepository {
   Future<List<HotelOffer>> getHotelOffers(
     String hotelId,
     HotelSearchCriteria criteria,
+  );
+  Future<HotelOffer> verifyHotelOffer(
+    String hotelId,
+    HotelOffer offer,
+    HotelSearchCriteria criteria,
+    int rooms,
+  );
+  Future<int> saveBookingDraft({
+    required String draftSessionId,
+    required String hotelId,
+    required String hotelName,
+    required HotelOffer offer,
+    required HotelSearchCriteria criteria,
+    required Map<String, String> guest,
+    required List<Map<String, dynamic>> additionalGuests,
+    required double total,
+    int? draftBookingId,
+    int roomQuantity = 1,
+  });
+  Future<String> createPaymentIntent({
+    required String hotelId,
+    required String offerId,
+    required double amount,
+    required String currency,
+    required String guestEmail,
+  });
+  Future<HotelBookingConfirmation> createBooking(
+    Map<String, dynamic> booking,
   );
 }
 
@@ -35,6 +66,8 @@ class HotelOffer {
   final String offerId;
   final String roomName;
   final String? description;
+
+  /// Chargeable total for the full stay; `taxes` is a breakdown of this amount.
   final double price;
   final double taxes;
   final String currency;
@@ -68,7 +101,8 @@ class HotelOffer {
           value('cancellationPolicy', 'CancellationPolicy')?.toString(),
       refundable: value('refundable', 'Refundable') == true,
       mealPlan: value('mealPlan', 'MealPlan')?.toString(),
-      availableQuantity: integer(value('availableQuantity', 'AvailableQuantity')),
+      availableQuantity:
+          integer(value('availableQuantity', 'AvailableQuantity')),
       maxOccupancy: integer(value('maxOccupancy', 'MaxOccupancy')),
       bedType: value('bedType', 'BedType')?.toString(),
       amenities: amenities is List

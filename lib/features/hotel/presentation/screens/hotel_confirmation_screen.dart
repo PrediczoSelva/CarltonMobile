@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,11 +14,40 @@ class HotelConfirmationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final session = getIt<BookingSession>();
-    final guest = session.hotelLeadGuest;
+    final booking = session.hotelBookingConfirmation;
+    if (booking == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Hotel booking')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline,
+                    size: 48, color: AppColors.error),
+                const SizedBox(height: 12),
+                Text(
+                  'A booking confirmation is not available. Please check My Trips or contact support before trying again.',
+                  style: AppTextStyles.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                PrimaryButton(
+                  label: 'Back to home',
+                  onPressed: () => context.go('/home'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final criteria = session.hotelSearchCriteria;
-    final offer = session.selectedHotelOffer;
+    final totalPaid = booking.price + booking.taxes;
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking confirmed')),
+      appBar: AppBar(title: const Text('Hotel booking confirmation')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
         children: [
@@ -28,11 +58,12 @@ class HotelConfirmationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Center(
-              child: Text('Your hotel is reserved!', style: AppTextStyles.h2)),
+            child: Text('Your hotel is booked', style: AppTextStyles.h2),
+          ),
           const SizedBox(height: 8),
           Center(
             child: Text(
-              'A confirmation has been prepared for your stay.',
+              'The booking below was confirmed by the hotel booking service.',
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyMedium
                   .copyWith(color: AppColors.textSecondary),
@@ -40,54 +71,77 @@ class HotelConfirmationScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
           _section('Booking details', [
-            _row('Reference', session.hotelBookingReference ?? '—'),
-            _row('Hotel', session.hotelName ?? '—'),
-            _row('Room', offer?.roomName ?? '—'),
+            _row('Reference', booking.bookingReference),
+            if (booking.confirmationNumber?.isNotEmpty == true)
+              _row('Hotel confirmation', booking.confirmationNumber!),
+            if (booking.hotelOrderId?.isNotEmpty == true)
+              _row('Hotel order', booking.hotelOrderId!),
+            _row('Status', booking.bookingStatus),
+            _row('Hotel', booking.hotelName),
+            if (booking.roomName?.isNotEmpty == true)
+              _row('Room', booking.roomName!),
+            _row(
+              'Stay',
+              '${_formatDate(booking.checkIn)} - ${_formatDate(booking.checkOut)}',
+            ),
+            _row('Rooms', '${booking.rooms}'),
+            _row('Guests', '${booking.adults + booking.children}'),
             if (criteria != null)
-              _row(
-                'Stay',
-                '${_date(criteria.checkIn)} - ${_date(criteria.checkOut)}',
-              ),
-            _row('Rooms', '${session.hotelRoomQuantity}'),
-            _row('Total paid',
-                '£${(session.totalPrice ?? 0).toStringAsFixed(2)}'),
+              _row('Destination', booking.destination ?? criteria.destination),
+            _row(
+              'Total paid',
+              '${_currencySymbol(booking.currency)}${totalPaid.toStringAsFixed(2)}',
+            ),
           ]),
           const SizedBox(height: 16),
           _section('Lead guest', [
             _row(
-                'Name',
-                '${guest['title'] ?? ''} ${guest['firstName'] ?? ''} ${guest['lastName'] ?? ''}'
-                    .trim()),
-            _row('Email', guest['email'] ?? '—'),
-            _row('Phone', guest['phone'] ?? '—'),
-            _row('Emergency contact', session.hotelEmergencyContact ?? '—'),
+              'Name',
+              '${booking.guest.firstName} ${booking.guest.lastName}'.trim(),
+            ),
+            _row('Email', booking.guest.email),
+            _row('Phone', booking.guest.phone),
+            _row('Country', booking.guest.country),
+            if (booking.additionalGuests.isNotEmpty)
+              _row(
+                'Additional guests',
+                booking.additionalGuests
+                    .map(
+                      (guest) => [
+                        guest.firstName,
+                        guest.lastName,
+                        if (guest.age != null) '(${guest.age})',
+                      ].join(' '),
+                    )
+                    .join(', '),
+              ),
+            if (session.hotelEmergencyContact?.isNotEmpty == true)
+              _row('Emergency contact', session.hotelEmergencyContact!),
           ]),
           const SizedBox(height: 16),
           _section('Payment', [
-            _row('Method', _paymentMethod(session.paymentMethod)),
+            _row('Method', 'Card'),
+            _row('Payment status', booking.paymentStatus),
             if (session.hotelPaymentLast4 != null)
               _row('Card', '•••• ${session.hotelPaymentLast4}'),
           ]),
           const SizedBox(height: 24),
           PrimaryButton(
-              label: 'Back to home', onPressed: () => context.go('/home')),
+            label: 'Back to home',
+            onPressed: () => context.go('/home'),
+          ),
         ],
       ),
     );
   }
 
-  String _date(DateTime date) => '${date.day}/${date.month}/${date.year}';
-
-  String _paymentMethod(String? method) {
-    switch (method) {
-      case 'paypal':
-        return 'PayPal';
-      case 'wallet':
-        return 'Carlton Wallet';
-      default:
-        return 'Card';
-    }
+  String _formatDate(String value) {
+    final date = DateTime.tryParse(value);
+    return date == null ? value : DateFormat('d MMM yyyy').format(date);
   }
+
+  String _currencySymbol(String currency) =>
+      currency.toUpperCase() == 'GBP' ? '£' : '$currency ';
 
   Widget _section(String title, List<Widget> children) => Card(
         child: Padding(
@@ -112,7 +166,7 @@ class HotelConfirmationScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                value,
+                value.isEmpty ? '—' : value,
                 textAlign: TextAlign.right,
                 style: AppTextStyles.bodyMedium
                     .copyWith(fontWeight: FontWeight.w600),
