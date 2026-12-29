@@ -120,6 +120,22 @@ class Flight {
         json['Route'] as Map<String, dynamic>?;
     final priceObj =
         json['price'] is Map ? json['price'] as Map<String, dynamic> : null;
+    final atlasRoutingIdentifier =
+        _s(json['atlasRoutingIdentifier'], json['AtlasRoutingIdentifier']);
+    final amadeusOfferToken =
+        _s(json['amadeusOfferToken'], json['AmadeusOfferToken']);
+    final rawSource = _s(
+        json['source'], json['Source'], json['dataSource'], json['DataSource']);
+    final normalizedSource = rawSource?.toLowerCase() ?? '';
+    final source = normalizedSource.contains('atlas')
+        ? rawSource!
+        : atlasRoutingIdentifier != null
+            ? 'Atlas'
+            : normalizedSource.contains('amadeus')
+                ? rawSource!
+                : amadeusOfferToken != null
+                    ? 'Amadeus'
+                    : rawSource ?? '';
 
     return Flight(
       id: _i(
@@ -203,17 +219,16 @@ class Flight {
               json['equipment'], json['aircraftType']) ??
           '',
       bookingKey: _s(
-          json['bookingKey'],
-          json['BookingKey'],
-          json['atlasRoutingIdentifier'],
-          json['AtlasRoutingIdentifier'],
-          json['routingIdentifier'],
-          json['amadeusOfferToken'],
-          json['fareKey'],
-          json['FareKey']),
-      source: _s(json['source'], json['Source'], json['dataSource'],
-              json['DataSource']) ??
+            json['bookingKey'],
+            json['BookingKey'],
+            atlasRoutingIdentifier,
+            json['routingIdentifier'],
+            amadeusOfferToken,
+            json['fareKey'],
+            json['FareKey'],
+          ) ??
           '',
+      source: source,
       seatsAvailable: _i(json['seatsAvailable'], json['SeatsAvailable'],
               json['seatsAvailable'], json['SeatsAvailable']) ??
           0,
