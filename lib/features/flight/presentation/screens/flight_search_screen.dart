@@ -98,6 +98,9 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
       _MultiCityLeg(),
       _MultiCityLeg(),
     ];
+    for (final leg in _multiCityLegs) {
+      _configureMultiCityLeg(leg);
+    }
     _flightRepository = getIt<FlightRepository>();
     _apiClient = getIt<ApiClient>();
     _session = getIt<BookingSession>();
@@ -264,6 +267,134 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
     }
 
     return '';
+  }
+
+  void _configureMultiCityLeg(_MultiCityLeg leg) {
+    leg.fromFocusNode.addListener(() {
+      if (leg.fromFocusNode.hasFocus) {
+        _updateMultiCitySuggestions(leg, isFromField: true);
+      } else if (leg.showFromSuggestions && mounted) {
+        setState(() => leg.showFromSuggestions = false);
+      }
+    });
+    leg.toFocusNode.addListener(() {
+      if (leg.toFocusNode.hasFocus) {
+        _updateMultiCitySuggestions(leg, isFromField: false);
+      } else if (leg.showToSuggestions && mounted) {
+        setState(() => leg.showToSuggestions = false);
+      }
+    });
+  }
+
+  void _updateMultiCitySuggestions(
+    _MultiCityLeg leg, {
+    required bool isFromField,
+  }) {
+    final controller = isFromField ? leg.from : leg.to;
+    final focusNode = isFromField ? leg.fromFocusNode : leg.toFocusNode;
+    final suggestions = _filterPlaces(controller.text.trim());
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      if (isFromField) {
+        leg.fromSuggestions = suggestions;
+        leg.showFromSuggestions = focusNode.hasFocus && suggestions.isNotEmpty;
+      } else {
+        leg.toSuggestions = suggestions;
+        leg.showToSuggestions = focusNode.hasFocus && suggestions.isNotEmpty;
+      }
+    });
+  }
+
+  void _selectMultiCitySuggestion(
+    _MultiCityLeg leg, {
+    required bool isFromField,
+    required String place,
+  }) {
+    final controller = isFromField ? leg.from : leg.to;
+    controller
+      ..text = place
+      ..selection = TextSelection.collapsed(offset: place.length);
+
+    setState(() {
+      if (isFromField) {
+        leg.showFromSuggestions = false;
+      } else {
+        leg.showToSuggestions = false;
+      }
+    });
+
+    if (isFromField) {
+      leg.toFocusNode.requestFocus();
+    } else {
+      FocusScope.of(context).unfocus();
+    }
+  }
+
+  Widget _buildMultiCityLocationInput(
+    _MultiCityLeg leg, {
+    required bool isFromField,
+  }) {
+    final controller = isFromField ? leg.from : leg.to;
+    final focusNode = isFromField ? leg.fromFocusNode : leg.toFocusNode;
+    final suggestions = isFromField ? leg.fromSuggestions : leg.toSuggestions;
+    final showSuggestions =
+        isFromField ? leg.showFromSuggestions : leg.showToSuggestions;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          textInputAction:
+              isFromField ? TextInputAction.next : TextInputAction.done,
+          decoration: InputDecoration(
+            labelText: isFromField ? 'From' : 'To',
+            prefixIcon: Icon(
+              isFromField
+                  ? Icons.flight_takeoff_outlined
+                  : Icons.flight_land_outlined,
+            ),
+            suffixIcon: const Icon(Icons.arrow_drop_down),
+          ),
+          onChanged: (_) =>
+              _updateMultiCitySuggestions(leg, isFromField: isFromField),
+          onTap: () =>
+              _updateMultiCitySuggestions(leg, isFromField: isFromField),
+        ),
+        if (showSuggestions)
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            constraints: const BoxConstraints(maxHeight: 220),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Theme.of(context).dividerColor),
+              color: Theme.of(context).colorScheme.surface,
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              itemCount: suggestions.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final place = suggestions[index];
+                return ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.place_outlined),
+                  title: Text(place),
+                  onTap: () => _selectMultiCitySuggestion(
+                    leg,
+                    isFromField: isFromField,
+                    place: place,
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
   }
 
   void _selectSuggestion({required bool isFromField, required String place}) {
@@ -586,21 +717,9 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
               children: [
                 Text('Flight ${index + 1}', style: AppTextStyles.h4),
                 const SizedBox(height: 8),
-                TextField(
-                  controller: leg.from,
-                  decoration: const InputDecoration(
-                    labelText: 'From',
-                    prefixIcon: Icon(Icons.flight_takeoff_outlined),
-                  ),
-                ),
+                _buildMultiCityLocationInput(leg, isFromField: true),
                 const SizedBox(height: 12),
-                TextField(
-                  controller: leg.to,
-                  decoration: const InputDecoration(
-                    labelText: 'To',
-                    prefixIcon: Icon(Icons.flight_land_outlined),
-                  ),
-                ),
+                _buildMultiCityLocationInput(leg, isFromField: false),
                 const SizedBox(height: 12),
                 InkWell(
                   onTap: () => _pickMultiCityDate(leg),
@@ -630,9 +749,11 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         }),
         if (_multiCityLegs.length < 6)
           OutlinedButton.icon(
-            onPressed: () => setState(() => _multiCityLegs.add(_MultiCityLeg(
-                  from: _multiCityLegs.last.to.text,
-                ))),
+            onPressed: () {
+              final leg = _MultiCityLeg(from: _multiCityLegs.last.to.text);
+              _configureMultiCityLeg(leg);
+              setState(() => _multiCityLegs.add(leg));
+            },
             icon: const Icon(Icons.add),
             label: const Text('Add another flight'),
           ),
@@ -1759,10 +1880,18 @@ class _MultiCityLeg {
 
   final TextEditingController from;
   final TextEditingController to = TextEditingController();
+  final FocusNode fromFocusNode = FocusNode();
+  final FocusNode toFocusNode = FocusNode();
+  List<String> fromSuggestions = const [];
+  List<String> toSuggestions = const [];
+  bool showFromSuggestions = false;
+  bool showToSuggestions = false;
   DateTime? date;
 
   void dispose() {
     from.dispose();
     to.dispose();
+    fromFocusNode.dispose();
+    toFocusNode.dispose();
   }
 }
