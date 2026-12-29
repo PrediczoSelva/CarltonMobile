@@ -126,8 +126,9 @@ class HotelRepositoryImpl implements HotelRepository {
   @override
   Future<List<HotelOffer>> getHotelOffers(
     String hotelId,
-    HotelSearchCriteria criteria,
-  ) async {
+    HotelSearchCriteria criteria, {
+    int? roomQuantity,
+  }) async {
     try {
       final response = await _apiClient.get<dynamic>(
         '/hotels/$hotelId/offers',
@@ -136,7 +137,7 @@ class HotelRepositoryImpl implements HotelRepository {
           'checkOut': _dateFormat.format(criteria.checkOut),
           'adults': criteria.adults,
           'children': criteria.children,
-          'rooms': criteria.rooms,
+          'rooms': roomQuantity ?? criteria.rooms,
           'currency': 'GBP',
         },
       );
