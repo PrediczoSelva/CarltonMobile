@@ -205,6 +205,11 @@ class _HotelDetailsScreenState extends State<HotelDetailsScreen> {
     final checkIn = widget.criteria.checkIn;
     final checkOut = widget.criteria.checkOut;
     final nights = checkOut.difference(checkIn).inDays;
+    final pricedOffers = _offers.where((offer) => offer.price > 0).toList()
+      ..sort((a, b) => a.price.compareTo(b.price));
+    final lowestOffer = pricedOffers.isEmpty ? null : pricedOffers.first;
+    final nightlyPrice =
+        lowestOffer == null || nights <= 0 ? null : lowestOffer.price / nights;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -243,13 +248,41 @@ class _HotelDetailsScreenState extends State<HotelDetailsScreen> {
               Text(' Guest ${_hotel!.guestRating.toStringAsFixed(1)}',
                   style: AppTextStyles.bodyMedium),
             ],
-            const Spacer(),
-            Text(
-              '£${_hotel!.price.toStringAsFixed(0)} / night',
-              style: AppTextStyles.price,
-            ),
           ],
         ),
+        if (nightlyPrice != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceVariant,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '£${nightlyPrice.toStringAsFixed(2)} per night',
+                        style: AppTextStyles.price,
+                      ),
+                      Text(
+                        '£${lowestOffer!.price.toStringAsFixed(2)} total for $nights night${nights == 1 ? '' : 's'}',
+                        style: AppTextStyles.bodySmall.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.receipt_long_outlined,
+                    size: 18, color: AppColors.textSecondary),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -440,7 +473,7 @@ class _HotelDetailsScreenState extends State<HotelDetailsScreen> {
 
   Widget _buildOfferCard(HotelOffer offer) {
     final image = offer.images.isNotEmpty ? offer.images.first : null;
-    final total = offer.price + offer.taxes;
+    final total = offer.price;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -495,11 +528,20 @@ class _HotelDetailsScreenState extends State<HotelDetailsScreen> {
                       ),
                     const Spacer(),
                     Text(
-                      '£${total.toStringAsFixed(0)} total',
+                      '£${total.toStringAsFixed(2)} stay total',
                       style: AppTextStyles.price,
                     ),
                   ],
                 ),
+                if (offer.taxes > 0) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Includes £${offer.taxes.toStringAsFixed(2)} taxes and fees',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
                 if (offer.refundable) ...[
                   const SizedBox(height: 8),
                   const Text('Free cancellation',
