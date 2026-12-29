@@ -59,24 +59,6 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
     final isTravelport = source.contains("travelport");
     final isProviderFlight = isAtlas || isAmadeus || isTravelport;
 
-    if (!isProviderFlight) {
-      _showError(
-          'Only provider flights are supported. Please search and select a provider flight.');
-      return;
-    }
-
-    final bookingKey = flight.bookingKey?.trim().isEmpty == false
-        ? flight.bookingKey!.trim()
-        : flight.providerOfferId?.trim().isEmpty == false
-            ? flight.providerOfferId!.trim()
-            : null;
-
-    if (bookingKey == null) {
-      _showError(
-          'This flight is missing booking details. Please go back and search again.');
-      return;
-    }
-
     setState(() => _error = null);
 
     try {
@@ -106,7 +88,23 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
 
       Booking booking;
 
-      if (isAtlas) {
+      if (!isProviderFlight) {
+        booking = await bookingRepository.createBooking(
+          flightId: flight.id,
+          passengers: session.passengers,
+          contactEmail: session.contactEmail ?? '',
+          contactPhone: session.contactPhone ?? '',
+          bookingClass: session.searchCriteria?.cabinClass ?? 'Economy',
+          isRoundTrip: session.searchCriteria?.tripType == 'round-trip',
+          payWithWallet: session.payWithWallet,
+          paymentMethod: session.paymentMethod,
+          paymentMetadataJson: session.paymentMetadataJson,
+        );
+      } else if (flight.bookingKey?.trim().isEmpty != false &&
+          flight.providerOfferId?.trim().isEmpty != false) {
+        throw Exception(
+            'This flight is missing booking details. Please go back and search again.');
+      } else if (isAtlas) {
         booking = await _createAtlasBooking(
             bookingRepository, session, flight, stripeIntentId, quotedTotal);
       } else if (isAmadeus) {
