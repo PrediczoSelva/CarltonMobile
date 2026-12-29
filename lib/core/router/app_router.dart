@@ -47,6 +47,7 @@ import '../../features/hotel/presentation/screens/hotel_results_screen.dart';
 import '../../features/hotel/presentation/screens/hotel_details_screen.dart';
 import '../../features/hotel/presentation/screens/hotel_room_selection_screen.dart';
 import '../../features/hotel/presentation/screens/hotel_guest_details_screen.dart';
+import '../../features/hotel/presentation/screens/hotel_availability_screen.dart';
 import '../../features/hotel/presentation/screens/hotel_payment_screen.dart';
 import '../../features/hotel/presentation/screens/hotel_confirmation_screen.dart';
 import '../../features/hotel/domain/entities/hotel_search_criteria.dart';
@@ -85,6 +86,7 @@ abstract class AppRoutes {
   static const paymentProcessing = '/booking/payment/process';
   static const bookingConfirmation = '/booking/confirmation';
   static const hotelGuestDetails = '/hotels/checkout/guest';
+  static const hotelAvailability = '/hotels/checkout/availability';
   static const hotelPayment = '/hotels/checkout/payment';
   static const hotelConfirmation = '/hotels/checkout/confirmation';
   static const myTrips = '/my-trips';
@@ -190,6 +192,10 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: AppRoutes.hotelGuestDetails,
           builder: (context, state) => const HotelGuestDetailsScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.hotelAvailability,
+          builder: (context, state) => const HotelAvailabilityScreen(),
         ),
         GoRoute(
           path: AppRoutes.hotelPayment,
