@@ -249,7 +249,7 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
     _session.contactEmail = _email.text.trim();
     _session.contactPhone = _phone.text.trim();
     _session.hotelEmergencyContact = _emergency.text.trim();
-    context.push('/hotels/checkout/payment');
+    context.push('/hotels/checkout/availability');
   }
 
   @override
@@ -460,7 +460,10 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
                 ],
               ),
             const SizedBox(height: 24),
-            PrimaryButton(label: 'Continue to payment', onPressed: _continue),
+            PrimaryButton(
+              label: 'Check room availability',
+              onPressed: _continue,
+            ),
           ],
         ),
       ),
