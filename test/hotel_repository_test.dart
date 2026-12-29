@@ -8,6 +8,105 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('refreshes auth and retries when hotel bookings return unauthorized',
+      () async {
+    final apiClient = ApiClient();
+    final requests = <String>[];
+    var hotelRequestCount = 0;
+    apiClient.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          final path = options.uri.path;
+          requests.add(path);
+          if (path.endsWith('/hotels/bookings/my') &&
+              hotelRequestCount++ == 0) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                response: Response<dynamic>(
+                  requestOptions: options,
+                  statusCode: 401,
+                  data: {'message': 'Unauthorized'},
+                ),
+                type: DioExceptionType.badResponse,
+              ),
+            );
+            return;
+          }
+          handler.resolve(
+            Response<dynamic>(
+              requestOptions: options,
+              data: path.endsWith('/hotels/bookings/my') ? [] : {},
+            ),
+          );
+        },
+      ),
+    );
+
+    final bookings = await HotelRepositoryImpl(apiClient).getMyBookings();
+
+    expect(bookings, isEmpty);
+    expect(requests, hasLength(3));
+    expect(requests[0], endsWith('/hotels/bookings/my'));
+    expect(requests[1], endsWith('/Auth/refresh'));
+    expect(requests[2], endsWith('/hotels/bookings/my'));
+  });
+
+  test('loads persisted hotel bookings for the signed-in customer', () async {
+    final apiClient = ApiClient();
+    RequestOptions? request;
+    apiClient.dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          request = options;
+          handler.resolve(
+            Response<dynamic>(
+              requestOptions: options,
+              data: [
+                {
+                  'Id': 42,
+                  'BookingReference': 'CLH-123456',
+                  'HotelId': 'HOTEL1',
+                  'HotelName': 'Sample Hotel',
+                  'CheckIn': '2027-01-10',
+                  'CheckOut': '2027-01-12',
+                  'Adults': 2,
+                  'Children': 1,
+                  'Rooms': 1,
+                  'RoomName': 'Deluxe room',
+                  'Destination': 'London',
+                  'Price': 240,
+                  'Taxes': 0,
+                  'Currency': 'GBP',
+                  'BookingStatus': 'CONFIRMED',
+                  'PaymentStatus': 'Paid',
+                  'Guest': {
+                    'FirstName': 'Taylor',
+                    'LastName': 'Guest',
+                    'Email': 'taylor@example.com',
+                    'Phone': '+44123456789',
+                    'Country': 'GB',
+                  },
+                },
+              ],
+            ),
+          );
+        },
+      ),
+    );
+
+    final bookings = await HotelRepositoryImpl(apiClient).getMyBookings();
+
+    expect(request!.method, 'GET');
+    expect(request!.uri.path, endsWith('/api/hotels/bookings/my'));
+    expect(bookings, hasLength(1));
+    expect(bookings.single.bookingReference, 'CLH-123456');
+    expect(bookings.single.hotelName, 'Sample Hotel');
+    expect(bookings.single.price, 240);
+    expect(bookings.single.bookingStatus, 'CONFIRMED');
+    expect(bookings.single.guest.email, 'taylor@example.com');
+  });
+
   test('verifies and maps the backend hotel offer price', () async {
     final apiClient = ApiClient();
     RequestOptions? request;
