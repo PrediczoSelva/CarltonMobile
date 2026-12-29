@@ -1,6 +1,7 @@
 import '../../../flight/domain/entities/flight.dart';
 import '../../../flight/domain/entities/flight_search_criteria.dart';
 import '../../../hotel/domain/entities/hotel.dart';
+import '../../../hotel/domain/entities/hotel_booking_confirmation.dart';
 import '../../../hotel/domain/entities/hotel_search_criteria.dart';
 import '../../../hotel/data/repositories/hotel_repository.dart';
 import '../../../car/domain/entities/car_search_criteria.dart';
@@ -84,9 +85,14 @@ class BookingSession {
   HotelOffer? selectedHotelOffer;
   int hotelRoomQuantity = 1;
   Map<String, String> hotelLeadGuest = {};
+  List<Map<String, dynamic>> hotelAdditionalGuests = [];
   String? hotelEmergencyContact;
   String? hotelPaymentLast4;
   String? hotelBookingReference;
+  int? hotelDraftBookingId;
+  HotelBookingConfirmation? hotelBookingConfirmation;
+  String? hotelPaymentIntentId;
+  double? hotelPaidAmount;
 
   bool get hasPassengerData => passengers.isNotEmpty;
 
@@ -139,8 +145,13 @@ class BookingSession {
     selectedHotelOffer = null;
     hotelRoomQuantity = 1;
     hotelLeadGuest = {};
+    hotelAdditionalGuests = [];
     hotelEmergencyContact = null;
     hotelPaymentLast4 = null;
     hotelBookingReference = null;
+    hotelDraftBookingId = null;
+    hotelBookingConfirmation = null;
+    hotelPaymentIntentId = null;
+    hotelPaidAmount = null;
   }
 }
