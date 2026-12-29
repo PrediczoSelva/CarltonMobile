@@ -76,12 +76,12 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: hotels.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) =>
-                        _HotelCard(
-                          hotel: hotels[index],
-                          onViewDetails: () => _viewDetails(context, hotels[index]),
-                          onReserve: () => _reserve(context, hotels[index]),
-                        ),
+                    itemBuilder: (context, index) => _HotelCard(
+                      hotel: hotels[index],
+                      nights: criteria.nights,
+                      onViewDetails: () => _viewDetails(context, hotels[index]),
+                      onReserve: () => _reserve(context, hotels[index]),
+                    ),
                   ),
           ),
         ],
@@ -195,16 +195,19 @@ class _HotelResultsScreenState extends State<HotelResultsScreen> {
 class _HotelCard extends StatelessWidget {
   const _HotelCard({
     required this.hotel,
+    required this.nights,
     this.onViewDetails,
     this.onReserve,
   });
 
   final Hotel hotel;
+  final int nights;
   final VoidCallback? onViewDetails;
   final VoidCallback? onReserve;
 
   @override
   Widget build(BuildContext context) {
+    final perNight = nights > 0 ? hotel.price / nights : hotel.price;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -237,32 +240,76 @@ class _HotelCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    if (hotel.starRating > 0) ...[
-                      const Icon(Icons.star, size: 17, color: AppColors.accent),
-                      Text(' ${hotel.starRating} stars'),
-                    ],
+                    if (hotel.starRating > 0)
+                      _HotelInfoChip(
+                        icon: Icons.star,
+                        label: '${hotel.starRating} stars',
+                        color: AppColors.accent,
+                      ),
                     if (hotel.guestRating > 0) ...[
-                      const SizedBox(width: 12),
-                      Text('Guest ${hotel.guestRating.toStringAsFixed(1)}'),
+                      if (hotel.starRating > 0) const SizedBox(width: 8),
+                      _HotelInfoChip(
+                        icon: Icons.thumb_up_outlined,
+                        label: 'Guest ${hotel.guestRating.toStringAsFixed(1)}',
+                        color: AppColors.textSecondary,
+                      ),
                     ],
                     const Spacer(),
-                    Text(
-                      '£${hotel.price.toStringAsFixed(0)}',
-                      style: AppTextStyles.price,
-                    ),
+                    if (hotel.refundable)
+                      const Icon(Icons.check_circle_outline,
+                          size: 17, color: AppColors.success),
+                    if (hotel.refundable) ...[
+                      const SizedBox(width: 4),
+                      const Text(
+                        'Free cancellation',
+                        style: TextStyle(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                if (hotel.refundable) ...[
-                  const SizedBox(height: 8),
-                  const Text('Free cancellation',
-                      style: TextStyle(
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w600)),
-                ],
+                const SizedBox(height: 12),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '£${perNight.toStringAsFixed(2)}',
+                              style: AppTextStyles.price,
+                            ),
+                            Text(
+                              'per night · £${hotel.price.toStringAsFixed(2)} total for $nights night${nights == 1 ? '' : 's'}',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.receipt_long_outlined,
+                          size: 18, color: AppColors.textSecondary),
+                    ],
+                  ),
+                ),
                 if (hotel.amenities.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   Text(hotel.amenities.take(3).join(' · '),
-                      style: AppTextStyles.bodySmall),
+                      style: AppTextStyles.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
                 ],
                 const SizedBox(height: 16),
                 Row(
@@ -305,6 +352,30 @@ class _HotelCard extends StatelessWidget {
       color: AppColors.surfaceVariant,
       alignment: Alignment.center,
       child: const Icon(Icons.hotel, size: 52, color: AppColors.primary),
+    );
+  }
+}
+
+class _HotelInfoChip extends StatelessWidget {
+  const _HotelInfoChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 4),
+        Text(label, style: AppTextStyles.bodySmall),
+      ],
     );
   }
 }
