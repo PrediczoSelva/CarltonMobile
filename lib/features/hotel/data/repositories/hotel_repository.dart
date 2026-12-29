@@ -13,8 +13,9 @@ abstract class HotelRepository {
   Future<Hotel> getHotelDetails(String hotelId);
   Future<List<HotelOffer>> getHotelOffers(
     String hotelId,
-    HotelSearchCriteria criteria,
-  );
+    HotelSearchCriteria criteria, {
+    int? roomQuantity,
+  });
   Future<HotelOffer> verifyHotelOffer(
     String hotelId,
     HotelOffer offer,
