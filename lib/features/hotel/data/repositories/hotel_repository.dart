@@ -3,6 +3,8 @@ import '../../domain/entities/hotel_booking_confirmation.dart';
 import '../../domain/entities/hotel_search_criteria.dart';
 
 abstract class HotelRepository {
+  Future<List<HotelBookingConfirmation>> getMyBookings();
+
   Future<List<Hotel>> searchHotels(
     HotelSearchCriteria criteria, {
     int limit = 20,
