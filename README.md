@@ -1,10 +1,10 @@
 # Carlton Leisure Mobile App
 
 Flutter application for Carlton Leisure customer self-service. The app provides
-authentication, flight search and booking, payments, wallet and loyalty,
+authentication, flight and car search/booking, payments, wallet and loyalty,
 bookings/trips, profile settings, and weather forecasts for travel locations.
-Hotel and car screens are currently UI placeholders; their backend integrations
-are not included in this repository.
+Hotel screens remain UI placeholders. Car hire booking and payment use the
+backend's `/car-hire` API.
 
 The checked-in native project is Android. The app also contains Flutter code
 that can be used with other Flutter targets after their platform projects and
@@ -225,6 +225,15 @@ routes such as `/Auth/login` and `/flights/search/all`.
 | POST | `/api/flights/search/all` | Search flights (body: `from`, `to`, `date`, `adults`, `tripType`, `cabinClass`) |
 | GET | `/api/flights` | Get all catalog flights |
 | GET | `/api/flights/{id}` | Get flight by ID |
+
+### Car Hire
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/car-hire/search` | Search available rental vehicles |
+| POST | `/api/car-hire/payment-intent` | Create a Stripe payment intent for a car booking |
+| POST | `/api/car-hire/bookings` | Confirm a paid car booking and persist it |
+| GET | `/api/car-hire/bookings/my` | Get the authenticated user's car bookings |
 
 ### Bookings
 
@@ -478,5 +487,5 @@ holds publishable/client-side values.
 - [x] Phase 3 — booking flow + payment integration (Stripe, Card, PayPal, Barclays, Wallet)
 - [x] Phase 4 — wallet & loyalty module
 - [x] Phase 5 — my trips, profile, personal details, settings, messages, notifications
-- [ ] Phase 6 — hotels & cars modules (UI placeholders present, backend pending)
+- [ ] Phase 6 — hotel integration and car hire module completion
 - [ ] Phase 7 — polish, testing, performance, store prep

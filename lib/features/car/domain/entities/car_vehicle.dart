@@ -15,6 +15,7 @@ class CarVehicle {
     required this.rating,
     required this.reviewCount,
     required this.companyName,
+    this.companyId = '',
     required this.mileagePolicy,
     required this.includedFeatures,
   });
@@ -34,6 +35,7 @@ class CarVehicle {
   final double rating;
   final int reviewCount;
   final String companyName;
+  final String companyId;
   final String mileagePolicy;
   final List<String> includedFeatures;
 
@@ -68,6 +70,7 @@ class CarVehicle {
       dailyPrice: number(value('dailyPrice', 'DailyPrice')),
       rating: number(value('rating', 'Rating')),
       reviewCount: integer(value('reviewCount', 'ReviewCount')),
+      companyId: '${value('companyId', 'CompanyId') ?? ''}',
       companyName:
           '${value('companyName', 'CompanyName') ?? value('companyId', 'CompanyId') ?? ''}',
       mileagePolicy: '${value('mileagePolicy', 'MileagePolicy') ?? ''}',
