@@ -29,6 +29,8 @@ import '../../../booking/domain/entities/booking_session.dart';
 import '../../../booking/domain/entities/passenger.dart';
 import '../../../cruise/data/repositories/cruise_booking_repository.dart';
 import '../../../cruise/domain/entities/cruise_booking_summary.dart';
+import '../../../hotel/data/repositories/hotel_repository.dart';
+import '../../../hotel/domain/entities/hotel_booking_confirmation.dart';
 import '../../../../l10n/app_localizations.dart';
 
 class MyTripsScreen extends StatefulWidget {
@@ -48,6 +50,9 @@ class _MyTripsScreenState extends State<MyTripsScreen>
   late TabController _serviceTabController;
   List<Booking> _localBookings = [];
   List<CruiseBookingSummary> _cruiseBookings = [];
+  List<HotelBookingConfirmation> _hotelBookings = [];
+  bool _hotelBookingsLoading = false;
+  String? _hotelBookingsError;
   bool _cruiseBookingsLoading = false;
   String? _cruiseBookingsError;
 
@@ -58,6 +63,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
     if (context.read<AuthBloc>().state is AuthAuthenticated) {
       _loadLocalBookings();
       _loadCruiseBookings();
+      _loadHotelBookings();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && context.read<AuthBloc>().state is AuthAuthenticated) {
           context.read<BookingBloc>().add(GetUserBookingsRequested());
@@ -95,6 +101,29 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       setState(() {
         _cruiseBookingsLoading = false;
         _cruiseBookingsError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadHotelBookings() async {
+    if (mounted) {
+      setState(() {
+        _hotelBookingsLoading = true;
+        _hotelBookingsError = null;
+      });
+    }
+    try {
+      final bookings = await getIt<HotelRepository>().getMyBookings();
+      if (!mounted) return;
+      setState(() {
+        _hotelBookings = bookings;
+        _hotelBookingsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _hotelBookingsLoading = false;
+        _hotelBookingsError = error.toString().replaceFirst('Exception: ', '');
       });
     }
   }
@@ -205,7 +234,10 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                   state is! BookingLoading &&
                   !_cruiseBookingsLoading &&
                   _cruiseBookings.isEmpty &&
-                  _cruiseBookingsError == null) {
+                  _cruiseBookingsError == null &&
+                  !_hotelBookingsLoading &&
+                  _hotelBookings.isEmpty &&
+                  _hotelBookingsError == null) {
                 return _buildEmpty();
               }
 
@@ -220,7 +252,10 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                   allBookings.isEmpty &&
                   !_cruiseBookingsLoading &&
                   _cruiseBookings.isEmpty &&
-                  _cruiseBookingsError == null) {
+                  _cruiseBookingsError == null &&
+                  !_hotelBookingsLoading &&
+                  _hotelBookings.isEmpty &&
+                  _hotelBookingsError == null) {
                 return _buildError(state.message);
               }
 
@@ -448,22 +483,165 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       length: 3,
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('Your hotel bookings',
+                      style: AppTextStyles.bodyLarge),
+                ),
+                IconButton(
+                  tooltip: 'Refresh hotel bookings',
+                  onPressed: _hotelBookingsLoading ? null : _loadHotelBookings,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
           _buildStatusTabs(),
           const SizedBox(height: 10),
           Expanded(
             child: TabBarView(
               children: [
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'upcoming'),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'cancelled'),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'finished'),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('upcoming'), 'upcoming',
+                    icon: icon, label: label),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('cancelled'), 'cancelled',
+                    icon: icon, label: label),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('finished'), 'finished',
+                    icon: icon, label: label),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  List<HotelBookingConfirmation> _hotelsByStatus(String status) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    return _hotelBookings.where((booking) {
+      final bookingStatus = booking.bookingStatus.toLowerCase();
+      if (bookingStatus.contains('cancel')) return status == 'cancelled';
+      final checkOut = DateTime.tryParse(booking.checkOut);
+      final isFinished =
+          checkOut != null && DateUtils.dateOnly(checkOut).isBefore(today);
+      return status == (isFinished ? 'finished' : 'upcoming');
+    }).toList(growable: false);
+  }
+
+  Widget _buildHotelBookingStatus(
+    List<HotelBookingConfirmation> bookings,
+    String status, {
+    required IconData icon,
+    required String label,
+  }) {
+    if (_hotelBookingsLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_hotelBookingsError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _hotelBookingsError!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _loadHotelBookings,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (bookings.isEmpty) {
+      return _buildServiceEmptyState(icon: icon, label: label, status: status);
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      itemCount: bookings.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, index) => _buildHotelBookingCard(bookings[index]),
+    );
+  }
+
+  Widget _buildHotelBookingCard(HotelBookingConfirmation booking) {
+    final amount = booking.currency.toUpperCase() == 'GBP'
+        ? '£${booking.price.toStringAsFixed(2)}'
+        : '${booking.currency} ${booking.price.toStringAsFixed(2)}';
+    final checkIn = DateTime.tryParse(booking.checkIn);
+    final checkOut = DateTime.tryParse(booking.checkOut);
+    final stay = checkIn != null && checkOut != null
+        ? '${DateFormat('d MMM yyyy').format(checkIn)} - '
+            '${DateFormat('d MMM yyyy').format(checkOut)}'
+        : '${booking.checkIn} - ${booking.checkOut}';
+    final guestName =
+        '${booking.guest.firstName} ${booking.guest.lastName}'.trim();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.hotel_outlined, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(booking.hotelName, style: AppTextStyles.h4)),
+                _buildStatusChip(booking.bookingStatus),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (booking.destination?.isNotEmpty == true)
+              _carBookingRow(
+                Icons.location_on_outlined,
+                'Destination',
+                booking.destination!,
+              ),
+            _carBookingRow(Icons.calendar_today_outlined, 'Stay', stay),
+            if (booking.roomName?.isNotEmpty == true)
+              _carBookingRow(
+                Icons.meeting_room_outlined,
+                'Room',
+                booking.roomName!,
+              ),
+            _carBookingRow(
+              Icons.people_outline,
+              'Guests / rooms',
+              '${booking.adults + booking.children} guests / ${booking.rooms} room(s)',
+            ),
+            if (guestName.isNotEmpty)
+              _carBookingRow(Icons.person_outline, 'Lead guest', guestName),
+            const Divider(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ref: ${booking.bookingReference}',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+                Text(amount, style: AppTextStyles.price),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
