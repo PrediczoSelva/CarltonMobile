@@ -207,7 +207,7 @@ retain the required Open-Meteo attribution when exposing weather functionality.
 
 The table uses the backend's full route notation (`/api/...`). The app's
 `API_BASE_URL` already includes the `/api` prefix, so datasource paths append
-routes such as `/Auth/login` and `/flights/search/all`.
+routes such as `/Auth/login` and `/flights/search`.
 
 ### Auth
 
@@ -222,7 +222,7 @@ routes such as `/Auth/login` and `/flights/search/all`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/flights/search/all` | Search flights (body: `from`, `to`, `date`, `adults`, `tripType`, `cabinClass`) |
+| GET | `/api/flights/search` | Search flights (`from`, `to`, `date`, `adults`, `children`, `infants`, `tripType`, `cabinClass`; multi-city searches pass a JSON `segments` query parameter with `from`, `to`, and `departing` for each leg) |
 | GET | `/api/flights` | Get all catalog flights |
 | GET | `/api/flights/{id}` | Get flight by ID |
 
