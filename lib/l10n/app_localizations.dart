@@ -967,7 +967,7 @@ abstract class AppLocalizations {
   /// No description provided for @skipForNow.
   ///
   /// In en, this message translates to:
-  /// **'Skip for now'**
+  /// **'Continue as a Guest'**
   String get skipForNow;
 
   /// No description provided for @createAccount.
