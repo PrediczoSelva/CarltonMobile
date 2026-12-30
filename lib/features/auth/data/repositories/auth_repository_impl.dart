@@ -29,14 +29,14 @@ class AuthRepositoryImpl implements AuthRepository {
   static const _keyUser = 'current_user';
 
   @override
-  Future<UserEntity> login(String email, String password) async {
+  Future<LoginResult> login(String email, String password) async {
     final response = await _remoteDatasource.login(
       LoginRequest(email: email, password: password),
     );
-    if (attempt.requiresMfa) {
-      return LoginMfaRequired(attempt.challenge!);
+    if (response.requiresMfa) {
+      return LoginMfaRequired(response.challenge!);
     }
-    final user = attempt.response!.user;
+    final user = response.response!.user;
     await _saveUser(user);
     return LoginSuccess(UserEntity.fromModel(user));
   }
