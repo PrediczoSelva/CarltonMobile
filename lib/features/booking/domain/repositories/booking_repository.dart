@@ -1,4 +1,5 @@
 import '../entities/booking.dart';
+import '../../../flight/domain/entities/flight.dart';
 import '../entities/passenger.dart';
 import '../entities/schedule_change.dart';
 import '../../data/models/atlas_verify_response.dart';
@@ -12,8 +13,21 @@ abstract class BookingRepository {
     required List<Passenger> passengers,
     required String contactEmail,
     required String contactPhone,
+    String bookingClass = 'Economy',
+    bool isRoundTrip = false,
+    bool payWithWallet = false,
     String? paymentMethod,
     String? paymentMetadataJson,
+  });
+
+  Future<Booking> createSplitBooking({
+    required Flight flight,
+    required List<Passenger> passengers,
+    required String contactEmail,
+    required String contactPhone,
+    required String contactCountryCode,
+    required String bookingClass,
+    required double customerTotal,
   });
 
   Future<List<Booking>> getUserBookings();

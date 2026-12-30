@@ -14,7 +14,6 @@ import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../../booking/domain/repositories/booking_repository.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/domain/entities/booking_session.dart';
-import '../../../booking/data/services/local_booking_service.dart';
 import '../../../flight/domain/entities/flight.dart';
 import '../../../payment/domain/repositories/payment_repository.dart';
 
@@ -201,12 +200,8 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       final isAtlas = source.contains('atlas');
       final isAmadeus = source.contains('amadeus');
       final isTravelport = source.contains('travelport');
-      final isProviderFlight = isAtlas || isAmadeus || isTravelport;
-
-      if (!isProviderFlight) {
-        throw Exception(
-            'Only provider flights are supported. Please search and select a provider flight.');
-      }
+      final isSplit = source.contains('split');
+      final isProviderFlight = isAtlas || isAmadeus || isTravelport || isSplit;
 
       final bookingKey = flight.bookingKey?.trim().isEmpty == false
           ? flight.bookingKey!.trim()
@@ -214,9 +209,23 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
               ? flight.providerOfferId!.trim()
               : null;
 
-      if (bookingKey == null) {
+      if (isProviderFlight && !isSplit && bookingKey == null) {
         throw Exception(
             'This flight is missing booking details. Please go back and search again.');
+      }
+
+      if (isSplit && session.bookingId == null) {
+        final bookingRepository = getIt<BookingRepository>();
+        final hold = await bookingRepository.createSplitBooking(
+          flight: flight,
+          passengers: session.passengers,
+          contactEmail: session.contactEmail ?? '',
+          contactPhone: session.contactPhone ?? '',
+          contactCountryCode: session.contactCountry ?? '',
+          bookingClass: 'Economy',
+          customerTotal: amount,
+        );
+        _storeBooking(session, hold);
       }
 
       if (isAmadeus && session.bookingId == null) {
@@ -303,24 +312,8 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       session.stripePaymentIntentId = stripeIntentId;
       session.paymentMethod = 'card';
 
-      // Save booking locally for My Bookings page
-      final pnr = 'LOCAL-${DateTime.now().millisecondsSinceEpoch}';
-      session.pnr = pnr;
-      session.bookingStatus = 'Confirmed';
-      session.bookingId = flight.id;
-
-      await LocalBookingService.saveBooking(
-        flight: flight,
-        passengers: session.passengers,
-        contactEmail: session.contactEmail ?? '',
-        contactPhone: session.contactPhone ?? '',
-        paymentMethod: 'card',
-        status: 'Confirmed',
-        pnr: pnr,
-      );
-
       if (mounted) {
-        context.push('/booking/confirmation');
+        context.push('/booking/payment/process');
       }
     } catch (e) {
       setState(() {
