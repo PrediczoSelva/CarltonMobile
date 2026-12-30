@@ -44,4 +44,19 @@ void main() {
     expect(flight.source, 'Atlas');
     expect(flight.bookingKey, 'atlas-route-1');
   });
+
+  test('preserves provider legs for split multi-city offers', () {
+    const splitOffer =
+        '{"legs":[{"provider":"Amadeus","bookingKey":"offer-token","price":320.0},{"provider":"Accelya","bookingKey":"accelya-token","price":410.0}]}';
+    final flight = Flight.fromJson({
+      'id': 1095016783,
+      'DataSource': 'Split',
+      'SplitOfferJson': splitOffer,
+    });
+
+    expect(flight.source, 'Split');
+    expect(flight.id, 1095016783);
+    expect(flight.splitOfferJson, splitOffer);
+    expect(flight.toJson()['splitOfferJson'], splitOffer);
+  });
 }
