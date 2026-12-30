@@ -244,7 +244,10 @@ routes such as `/Auth/login` and `/flights/search`.
 | GET | `/api/bookings` | Get user bookings |
 | GET | `/api/bookings/{id}` | Get booking by ID |
 | DELETE | `/api/bookings/{id}` | Cancel booking |
-| PUT | `/api/bookings/{id}/finalize-payment` | Finalize payment for a booking |
+| POST | `/api/bookings/draft` | Save an unpaid booking draft |
+| POST | `/api/bookings/{id}/finalize-payment` | Finalize payment for a held booking |
+| POST | `/api/bookings/split/link` | Link provider holds for a split itinerary |
+| POST | `/api/bookings/split/abort` | Cancel provider holds if a later split leg fails |
 | GET | `/api/bookings/{id}/e-ticket-status` | Check e-ticket status |
 | GET | `/api/bookings/{id}/e-ticket` | Download e-ticket |
 
@@ -258,6 +261,8 @@ routes such as `/Auth/login` and `/flights/search`.
 | POST | `/api/bookings/amadeus/verify` | Verify Amadeus offer |
 | POST | `/api/bookings/amadeus/book` | Book via Amadeus (authenticated) |
 | POST | `/api/bookings/amadeus/guest/book` | Book via Amadeus (guest) |
+| POST | `/api/bookings/accelya/verify` | Verify Accelya offer |
+| POST | `/api/bookings/accelya/book` | Create an unpaid Accelya hold |
 | POST | `/api/travelport/verify` | Verify Travelport fare |
 | POST | `/api/travelport/book` | Book via Travelport (authenticated) |
 | POST | `/api/travelport/guest/book` | Book via Travelport (guest) |
@@ -361,11 +366,11 @@ lib/
           booking_session.dart                  Shared session singleton across booking flow
           passenger.dart                        Passenger with passport/travel details
         repositories/
-          booking_repository.dart               Abstract booking repo (Atlas, Amadeus, Travelport)
+          booking_repository.dart               Booking repo; split holds use Amadeus/Accelya
       data/
         datasources/
           booking_remote_datasource.dart        Abstract booking API interface
-          booking_remote_datasource_impl.dart   Dio-based booking API (3 providers)
+          booking_remote_datasource_impl.dart   Dio-based booking API, including Accelya split holds
         models/                                 BookingModel, BookingRequest, verify responses, e-ticket
         repositories/
           booking_repository_impl.dart          Booking repo implementation
