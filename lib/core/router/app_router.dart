@@ -370,7 +370,7 @@ final GoRouter appRouter = GoRouter(
                 last4: extra['last4'] as String?,
               );
             }
-            return const CarConfirmationScreen(booking: {});
+            return const CarConfirmationScreen();
           },
         ),
         GoRoute(
