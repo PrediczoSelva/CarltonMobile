@@ -83,7 +83,8 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
 
     final confirmed = true;
     final amount = '£${total.toStringAsFixed(2)}';
-    final dates = '${_formatDate(criteria.pickupDate)} - ${_formatDate(criteria.returnDate)}';
+    final dates =
+        '${_formatDate(criteria.pickupDate)} - ${_formatDate(criteria.returnDate)}';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Booking confirmed')),
@@ -157,7 +158,7 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
 
   String _formatDate(DateTime? date) {
     if (date == null) return 'Dates unavailable';
-    return DateFormat('d MMM yyyy').format(date);
+    return DateFormat('dd MM yyyy').format(date);
   }
 
   Widget _section(String title, List<Widget> children) {
