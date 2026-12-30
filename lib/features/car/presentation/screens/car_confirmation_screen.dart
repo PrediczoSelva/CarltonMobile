@@ -22,12 +22,46 @@ class CarConfirmationScreen extends StatefulWidget {
 }
 
 class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
+  late final String _reference;
+  late final bool _isCrypto;
   late final CarHireBooking _booking;
 
   @override
   void initState() {
     super.initState();
+    final session = getIt<BookingSession>();
+    _isCrypto = session.paymentMethod == 'crypto';
+
+    final backendReference = session.bookingReference;
+    _reference = (_isCrypto &&
+        backendReference != null &&
+        backendReference.isNotEmpty)
+        ? backendReference
+        : 'CAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+    _saveBooking();
+  }
+
+  void _saveBooking() {
+    final car = widget.car;
+    final criteria = widget.criteria;
+    if (car == null || criteria == null) return;
+
+    getIt<BookingSession>().carBooking = CarBookingRecord(
+      reference: _reference,
+      car: car,
+      criteria: criteria,
+      totalPrice: widget.total ?? car.dailyPrice * criteria.rentalDays,
+      extras: List.unmodifiable(widget.extras),
+      guest: Map.unmodifiable(widget.guest),
+      paymentLast4: widget.last4,
+      bookingDate: DateTime.now(),
+    );
     _booking = CarHireBooking.fromJson(widget.booking);
+  }
+
+  String get _paymentMethodText {
+    if (_isCrypto) return 'Crypto (CoinGate)';
+    return widget.last4 == null ? 'Card' : 'Card ending in ${widget.last4}';
   }
 
   @override
@@ -108,6 +142,19 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           ),
           const SizedBox(height: 22),
           _section('Booking details', [
+            _row('Reference', _reference),
+            if (car != null) _row('Vehicle', car.name),
+            if (car != null) _row('Rental company', car.companyName),
+            _row('Duration', '$days day${days == 1 ? '' : 's'}'),
+            if (criteria != null)
+              _row('Pick-up location', criteria.pickupLocation),
+            if (widget.extras.isNotEmpty)
+              _row('Extras', widget.extras.join(', ')),
+          ]),
+          const SizedBox(height: 16),
+          _section('Payment', [
+            _row('Payment method', _paymentMethodText),
+            _row('Total paid', '£${(widget.total ?? 0).toStringAsFixed(2)}'),
             _row('Reference', _booking.reference),
             _row('Status', _booking.status),
             _row('Vehicle', _booking.vehicleName),

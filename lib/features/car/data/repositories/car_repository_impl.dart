@@ -17,7 +17,7 @@ class CarRepositoryImpl implements CarRepository {
   Future<List<CarVehicle>> searchCars(CarSearchCriteria criteria) async {
     try {
       final response =
-          await _apiClient.get<dynamic>('/car-hire/search', query: {
+      await _apiClient.get<dynamic>('/car-hire/search', query: {
         'pickupLocation': criteria.pickupLocation,
         'dropoffLocation': criteria.dropoffLocation,
         'sameDropoff': criteria.sameDropoff,

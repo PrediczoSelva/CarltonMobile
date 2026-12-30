@@ -586,6 +586,7 @@ class BookingRepositoryImpl implements BookingRepository {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   }) async {
     final atlasPassengers = passengers.map((p) {
       final nameParts = '${p.firstName} ${p.lastName}'.trim().split(' ');
@@ -627,6 +628,7 @@ class BookingRepositoryImpl implements BookingRepository {
       flightSnapshotJson: flightSnapshotJson,
       stripePaymentIntentId: stripePaymentIntentId,
       isGuest: isGuest,
+      deferCarltonPayment: deferCarltonPayment,
     );
   }
 
@@ -667,7 +669,7 @@ class BookingRepositoryImpl implements BookingRepository {
           'passportNumber': p.passportNumber,
         if (p.passportExpiry != null)
           'passportExpiry':
-              '${p.passportExpiry!.year.toString().padLeft(4, '0')}-${p.passportExpiry!.month.toString().padLeft(2, '0')}-${p.passportExpiry!.day.toString().padLeft(2, '0')}',
+          '${p.passportExpiry!.year.toString().padLeft(4, '0')}-${p.passportExpiry!.month.toString().padLeft(2, '0')}-${p.passportExpiry!.day.toString().padLeft(2, '0')}',
       };
     }).toList();
 
@@ -715,6 +717,7 @@ class BookingRepositoryImpl implements BookingRepository {
     String? flightSnapshotJson,
     String? stripePaymentIntentId,
     bool isGuest = false,
+    bool deferCarltonPayment = false,
   }) async {
     final travelportPassengers = passengers.map((p) {
       return {
@@ -751,6 +754,7 @@ class BookingRepositoryImpl implements BookingRepository {
       flightSnapshotJson: flightSnapshotJson,
       stripePaymentIntentId: stripePaymentIntentId,
       isGuest: isGuest,
+      deferCarltonPayment: deferCarltonPayment,
     );
   }
 
