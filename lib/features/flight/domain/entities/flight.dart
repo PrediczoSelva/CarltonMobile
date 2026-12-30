@@ -20,12 +20,12 @@ class Flight {
     this.seatsAvailable = 0,
     this.segmentKeys = const [],
     this.providerOfferId,
+    this.splitOfferJson,
   });
 
   factory Flight.fromJson(Map<String, dynamic> json) {
     if (kDebugMode) {
       print('[Flight.fromJson] keys=${json.keys.toList()}');
-      print('[Flight.fromJson] raw=$json');
     }
 
     String? _s(dynamic a,
@@ -237,6 +237,7 @@ class Flight {
               .toList() ??
           const [],
       providerOfferId: _s(json['providerOfferId'], json['ProviderOfferId']),
+      splitOfferJson: _s(json['splitOfferJson'], json['SplitOfferJson']),
     );
   }
 
@@ -258,6 +259,7 @@ class Flight {
   final int seatsAvailable;
   final List<String> segmentKeys;
   final String? providerOfferId;
+  final String? splitOfferJson;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -278,6 +280,7 @@ class Flight {
         'seatsAvailable': seatsAvailable,
         'segmentKeys': segmentKeys,
         'providerOfferId': providerOfferId,
+        if (splitOfferJson != null) 'splitOfferJson': splitOfferJson,
       };
 
   String get stopsText =>
