@@ -37,13 +37,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result =
-          await authRepository.login(event.username, event.password);
+          await authRepository.login(event.email, event.password);
       switch (result) {
         case LoginSuccess(:final user):
           emit(AuthAuthenticated(user: user));
         case LoginMfaRequired(:final challenge):
           _challenge = challenge;
-          _pendingUsername = event.username;
+          _pendingUsername = event.email;
           _pendingPassword = event.password;
           emit(AuthMfaRequired(challenge: challenge, isNewChallenge: true));
       }

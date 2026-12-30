@@ -1,17 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../domain/entities/cruise_booking_session.dart';
 import '../../domain/entities/cruise.dart';
+
+class CruiseDetailsArgs {
+  const CruiseDetailsArgs({
+    required this.cruise,
+    required this.guests,
+    required this.cabinsCount,
+  });
+
+  final Cruise cruise;
+  final int guests;
+  final int cabinsCount;
+}
 
 class CruiseDetailsScreen extends StatelessWidget {
   const CruiseDetailsScreen({
     super.key,
     required this.cruise,
+    this.guests = 1,
+    this.cabinsCount = 1,
   });
 
   final Cruise cruise;
+  final int guests;
+  final int cabinsCount;
 
   @override
   Widget build(BuildContext context) {
@@ -136,38 +155,22 @@ class CruiseDetailsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
-          Text('Cabins & details', style: AppTextStyles.h4),
-          const SizedBox(height: 12),
-          _buildCabinCard(
-            context,
-            title: 'Interior cabin',
-            description: 'Cozy cabin with modern amenities, perfect for relaxing after a day of exploration.',
-            price: cruise.startingPrice,
-            features: ['Queen bed', 'Private bathroom', 'Mini-bar', 'TV', 'Safe'],
-          ),
-          const SizedBox(height: 12),
-          _buildCabinCard(
-            context,
-            title: 'Ocean view cabin',
-            description: 'Spacious cabin with a large window offering stunning ocean views.',
-            price: cruise.startingPrice * 1.25,
-            features: ['Queen bed', 'Private bathroom', 'Mini-bar', 'TV', 'Safe', 'Ocean view'],
-          ),
-          const SizedBox(height: 12),
-          _buildCabinCard(
-            context,
-            title: 'Balcony suite',
-            description: 'Luxurious suite with private balcony and premium amenities.',
-            price: cruise.startingPrice * 1.6,
-            features: ['King bed', 'Private bathroom', 'Mini-bar', 'TV', 'Safe', 'Private balcony', 'Butler service'],
+          Text('Live cabin pricing', style: AppTextStyles.h4),
+          const SizedBox(height: 8),
+          Text(
+            'Choose a sailing date to see current cabin availability and prices.',
+            style: AppTextStyles.bodyMedium,
           ),
           const SizedBox(height: 24),
           PrimaryButton(
             label: 'Book now',
             onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Booking flow for ${cruise.title} coming soon.')),
+              getIt<CruiseBookingSession>().begin(
+                cruise,
+                guests: guests,
+                cabinsCount: cabinsCount,
               );
+              context.push('/cruises/booking');
             },
           ),
         ],
@@ -175,55 +178,4 @@ class CruiseDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCabinCard(
-    BuildContext context, {
-    required String title,
-    required String description,
-    required double price,
-    required List<String> features,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(title, style: AppTextStyles.h4),
-                ),
-                Text(
-                  '£${price.toStringAsFixed(0)} / person',
-                  style: AppTextStyles.price,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(description, style: AppTextStyles.bodySmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: features
-                  .map((feature) => Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(feature, style: AppTextStyles.bodySmall),
-                      ))
-                  .toList(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

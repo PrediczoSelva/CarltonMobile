@@ -1,13 +1,13 @@
 class LoginRequest {
-  final String username;
+  final String email;
   final String password;
 
-  LoginRequest({required this.username, required this.password});
+  LoginRequest({required this.email, required this.password});
 
   Map<String, dynamic> toJson() {
     return {
-      'Username': username,
-      'Password': password,
+      'email': email,
+      'password': password,
     };
   }
 }

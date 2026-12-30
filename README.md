@@ -1,10 +1,10 @@
 # Carlton Leisure Mobile App
 
 Flutter application for Carlton Leisure customer self-service. The app provides
-authentication, flight search and booking, payments, wallet and loyalty,
+authentication, flight and car search/booking, payments, wallet and loyalty,
 bookings/trips, profile settings, and weather forecasts for travel locations.
-Hotel and car screens are currently UI placeholders; their backend integrations
-are not included in this repository.
+Hotel screens remain UI placeholders. Car hire booking and payment use the
+backend's `/car-hire` API.
 
 The checked-in native project is Android. The app also contains Flutter code
 that can be used with other Flutter targets after their platform projects and
@@ -100,6 +100,10 @@ The Android emulator reaches services running on the development machine via
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5193/api
 ```
 
+The API client sends the configured `APP_CODE` as the `X-App-Code` header.
+This app defaults to `CLFLIGHT`; override it with `--dart-define=APP_CODE=...`
+if the backend is configured with a different code.
+
 If more than one device is connected, specify the device:
 
 ```bash
@@ -130,6 +134,7 @@ credentials on the backend:
 ```bash
 flutter run -d <device-id> \
   --dart-define=API_BASE_URL=http://10.0.2.2:5193/api \
+  --dart-define=APP_CODE=CLFLIGHT \
   --dart-define=STRIPE_PUBLISHABLE_KEY=pk_test_xxx \
   --dart-define=PAYPAL_CLIENT_ID=xxx
 ```
@@ -139,6 +144,7 @@ Alternatively, create a local, untracked `env.json` and run:
 ```json
 {
   "API_BASE_URL": "http://10.0.2.2:5193/api",
+  "APP_CODE": "CLFLIGHT",
   "STRIPE_PUBLISHABLE_KEY": "pk_test_xxx",
   "PAYPAL_CLIENT_ID": "xxx"
 }
@@ -148,9 +154,9 @@ Alternatively, create a local, untracked `env.json` and run:
 flutter run -d <device-id> --dart-define-from-file=env.json
 ```
 
-Add `env.json` to `.gitignore` before putting real values in it. The app
-defaults to `http://10.0.2.2:5193/api`, so Android emulator development also
-works with just `flutter run` when the backend uses that port.
+`env.json` is already ignored by Git. The app defaults to
+`http://10.0.2.2:5193/api`, so Android emulator development also works with
+just `flutter run` when the backend uses that port.
 
 ### Test credentials
 
@@ -201,7 +207,7 @@ retain the required Open-Meteo attribution when exposing weather functionality.
 
 The table uses the backend's full route notation (`/api/...`). The app's
 `API_BASE_URL` already includes the `/api` prefix, so datasource paths append
-routes such as `/Auth/login` and `/flights/search/all`.
+routes such as `/Auth/login` and `/flights/search`.
 
 ### Auth
 
@@ -216,9 +222,18 @@ routes such as `/Auth/login` and `/flights/search/all`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/flights/search/all` | Search flights (body: `from`, `to`, `date`, `adults`, `tripType`, `cabinClass`) |
+| GET | `/api/flights/search` | Search flights (`from`, `to`, `date`, `adults`, `children`, `infants`, `tripType`, `cabinClass`; multi-city searches pass a JSON `segments` query parameter with `from`, `to`, and `departing` for each leg) |
 | GET | `/api/flights` | Get all catalog flights |
 | GET | `/api/flights/{id}` | Get flight by ID |
+
+### Car Hire
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/car-hire/search` | Search available rental vehicles |
+| POST | `/api/car-hire/payment-intent` | Create a Stripe payment intent for a car booking |
+| POST | `/api/car-hire/bookings` | Confirm a paid car booking and persist it |
+| GET | `/api/car-hire/bookings/my` | Get the authenticated user's car bookings |
 
 ### Bookings
 
@@ -229,7 +244,10 @@ routes such as `/Auth/login` and `/flights/search/all`.
 | GET | `/api/bookings` | Get user bookings |
 | GET | `/api/bookings/{id}` | Get booking by ID |
 | DELETE | `/api/bookings/{id}` | Cancel booking |
-| PUT | `/api/bookings/{id}/finalize-payment` | Finalize payment for a booking |
+| POST | `/api/bookings/draft` | Save an unpaid booking draft |
+| POST | `/api/bookings/{id}/finalize-payment` | Finalize payment for a held booking |
+| POST | `/api/bookings/split/link` | Link provider holds for a split itinerary |
+| POST | `/api/bookings/split/abort` | Cancel provider holds if a later split leg fails |
 | GET | `/api/bookings/{id}/e-ticket-status` | Check e-ticket status |
 | GET | `/api/bookings/{id}/e-ticket` | Download e-ticket |
 
@@ -243,6 +261,8 @@ routes such as `/Auth/login` and `/flights/search/all`.
 | POST | `/api/bookings/amadeus/verify` | Verify Amadeus offer |
 | POST | `/api/bookings/amadeus/book` | Book via Amadeus (authenticated) |
 | POST | `/api/bookings/amadeus/guest/book` | Book via Amadeus (guest) |
+| POST | `/api/bookings/accelya/verify` | Verify Accelya offer |
+| POST | `/api/bookings/accelya/book` | Create an unpaid Accelya hold |
 | POST | `/api/travelport/verify` | Verify Travelport fare |
 | POST | `/api/travelport/book` | Book via Travelport (authenticated) |
 | POST | `/api/travelport/guest/book` | Book via Travelport (guest) |
@@ -346,11 +366,11 @@ lib/
           booking_session.dart                  Shared session singleton across booking flow
           passenger.dart                        Passenger with passport/travel details
         repositories/
-          booking_repository.dart               Abstract booking repo (Atlas, Amadeus, Travelport)
+          booking_repository.dart               Booking repo; split holds use Amadeus/Accelya
       data/
         datasources/
           booking_remote_datasource.dart        Abstract booking API interface
-          booking_remote_datasource_impl.dart   Dio-based booking API (3 providers)
+          booking_remote_datasource_impl.dart   Dio-based booking API, including Accelya split holds
         models/                                 BookingModel, BookingRequest, verify responses, e-ticket
         repositories/
           booking_repository_impl.dart          Booking repo implementation
@@ -450,6 +470,11 @@ The app uses **cookie-based JWT authentication** matching the backend's approach
 7. User profile is cached in `flutter_secure_storage` for persistence across app restarts
 8. Splash screen checks for cached user data to determine initial route
 
+Users can choose **Skip for now** on the login screen to enter as a guest.
+Guest users can browse and use the booking flows without an authenticated
+session. My Bookings and Profile show sign-in and account-creation prompts;
+booking history and account-specific features remain available after sign-in.
+
 ## Handling API keys and secrets
 
 Never commit real keys to source control. Configuration is read at build time
@@ -467,5 +492,5 @@ holds publishable/client-side values.
 - [x] Phase 3 — booking flow + payment integration (Stripe, Card, PayPal, Barclays, Wallet)
 - [x] Phase 4 — wallet & loyalty module
 - [x] Phase 5 — my trips, profile, personal details, settings, messages, notifications
-- [ ] Phase 6 — hotels & cars modules (UI placeholders present, backend pending)
+- [ ] Phase 6 — hotel integration and car hire module completion
 - [ ] Phase 7 — polish, testing, performance, store prep

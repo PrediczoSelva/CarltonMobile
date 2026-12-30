@@ -144,6 +144,12 @@
   "weatherLookupDescription": "اطّلع على توقعات أي وجهة قبل الحجز.",
   "selectDate": "اختر التاريخ",
   "select": "اختيار",
+  "skipForNow": "المتابعة كضيف",
+  "createAccount": "إنشاء حساب",
+  "guestProfileTitle": "أنت تتصفح كضيف",
+  "guestProfileMessage": "سجّل الدخول أو أنشئ حسابًا للوصول إلى ملفك الشخصي وإدارة حجوزاتك.",
+  "signInToAccessBookings": "سجّل الدخول للوصول إلى حجوزاتي",
+  "guestBookingsMessage": "حجوزاتك مرتبطة بحسابك. سجّل الدخول أو أنشئ حسابًا لعرضها وإدارتها.",
   "@version": {
     "placeholders": {
       "version": {}

@@ -14,14 +14,26 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../booking/data/services/local_booking_service.dart';
 import '../../../booking/domain/entities/booking.dart';
 import '../../../booking/domain/repositories/booking_repository.dart';
 import '../../../booking/presentation/bloc/booking_bloc.dart';
 import '../../../booking/presentation/bloc/booking_event.dart';
 import '../../../booking/presentation/bloc/booking_state.dart';
 import '../../../booking/presentation/screens/flight_schedule_change_screen.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
+import '../../../flight/domain/entities/flight.dart';
 import '../../../flight/domain/entities/flight_search_criteria.dart';
 import '../../../booking/domain/entities/booking_session.dart';
+import '../../../booking/domain/entities/passenger.dart';
+import '../../../car/data/repositories/car_repository.dart';
+import '../../../car/domain/entities/car_hire_booking.dart';
+import '../../../cruise/data/repositories/cruise_booking_repository.dart';
+import '../../../cruise/domain/entities/cruise_booking_summary.dart';
+import '../../../hotel/data/repositories/hotel_repository.dart';
+import '../../../hotel/domain/entities/hotel_booking_confirmation.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class MyTripsScreen extends StatefulWidget {
   const MyTripsScreen({super.key});
@@ -38,20 +50,176 @@ class _MyTripsScreenState extends State<MyTripsScreen>
   int? _selectedBookingId;
   int? _hoveredBookingId;
   late TabController _serviceTabController;
+  int _lastServiceTabIndex = 0;
+  List<Booking> _localBookings = [];
+  List<CarHireBooking> _carBookings = [];
+  List<CruiseBookingSummary> _cruiseBookings = [];
+  List<HotelBookingConfirmation> _hotelBookings = [];
+  bool _carBookingsLoading = false;
+  String? _carBookingsError;
+  bool _hotelBookingsLoading = false;
+  String? _hotelBookingsError;
+  bool _cruiseBookingsLoading = false;
+  String? _cruiseBookingsError;
 
   @override
   void initState() {
     super.initState();
     _serviceTabController = TabController(length: 4, vsync: this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<BookingBloc>().add(GetUserBookingsRequested());
-    });
+    _serviceTabController.addListener(_handleServiceTabChanged);
+    if (context.read<AuthBloc>().state is AuthAuthenticated) {
+      _loadLocalBookings();
+      _loadCarBookings();
+      _loadCruiseBookings();
+      _loadHotelBookings();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && context.read<AuthBloc>().state is AuthAuthenticated) {
+          context.read<BookingBloc>().add(GetUserBookingsRequested());
+        }
+      });
+    }
+  }
+
+  Future<void> _loadLocalBookings() async {
+    try {
+      final local = LocalBookingService.getAllBookings();
+      setState(() {
+        _localBookings =
+            local.map((json) => _bookingFromLocalJson(json)).toList();
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _loadCruiseBookings() async {
+    if (mounted) {
+      setState(() {
+        _cruiseBookingsLoading = true;
+        _cruiseBookingsError = null;
+      });
+    }
+    try {
+      final bookings = await getIt<CruiseBookingRepository>().getMyBookings();
+      if (!mounted) return;
+      setState(() {
+        _cruiseBookings = bookings;
+        _cruiseBookingsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _cruiseBookingsLoading = false;
+        _cruiseBookingsError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadHotelBookings() async {
+    if (mounted) {
+      setState(() {
+        _hotelBookingsLoading = true;
+        _hotelBookingsError = null;
+      });
+    }
+
+    try {
+      final bookings = await getIt<HotelRepository>().getMyBookings();
+      if (!mounted) return;
+      setState(() {
+        _hotelBookings = bookings;
+        _hotelBookingsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _hotelBookingsLoading = false;
+        _hotelBookingsError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadCarBookings() async {
+    if (_carBookingsLoading) return;
+    if (mounted) {
+      setState(() {
+        _carBookingsLoading = true;
+        _carBookingsError = null;
+      });
+    }
+    try {
+      final bookings = await getIt<CarRepository>().getMyBookings();
+      if (!mounted) return;
+      setState(() {
+        _carBookings = bookings;
+        _carBookingsLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _carBookingsLoading = false;
+        _carBookingsError = error.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  Booking _bookingFromLocalJson(Map<String, dynamic> json) {
+    return Booking(
+      id: json['id'] as int? ?? 0,
+      pnr: json['pnr'] as String? ?? '',
+      flight: Flight(
+        id: json['id'] as int? ?? 0,
+        airline: json['airline'] as String? ?? '',
+        flightCode: json['flightCode'] as String? ?? '',
+        origin: json['origin'] as String? ?? '',
+        destination: json['destination'] as String? ?? '',
+        departureTime:
+            DateTime.tryParse(json['departureTime'] as String? ?? '') ??
+                DateTime.now(),
+        arrivalTime: DateTime.tryParse(json['arrivalTime'] as String? ?? '') ??
+            DateTime.now(),
+        duration: '',
+        stops: 0,
+        stopLocations: const [],
+        price: (json['price'] as num?)?.toDouble() ?? 0.0,
+        currency: json['currency'] as String? ?? 'GBP',
+        aircraft: '',
+        source: json['source'] as String? ?? '',
+      ),
+      passengers: (json['passengers'] as List<dynamic>?)
+              ?.map((p) => Passenger(
+                    firstName: p['firstName'] as String? ?? '',
+                    lastName: p['lastName'] as String? ?? '',
+                    passengerType: p['passengerType'] as int?,
+                    dateOfBirth:
+                        DateTime.tryParse(p['dateOfBirth'] as String? ?? ''),
+                    passportNumber: p['passportNumber'] as String?,
+                    country: p['nationality'] as String?,
+                  ))
+              .toList() ??
+          [],
+      contactEmail: json['contactEmail'] as String? ?? '',
+      contactPhone: json['contactPhone'] as String? ?? '',
+      totalPrice: (json['price'] as num?)?.toDouble() ?? 0.0,
+      currency: json['currency'] as String? ?? 'GBP',
+      status: json['status'] as String? ?? 'Confirmed',
+      bookingDate: DateTime.tryParse(json['bookingDate'] as String? ?? '') ??
+          DateTime.now(),
+    );
   }
 
   @override
   void dispose() {
+    _serviceTabController.removeListener(_handleServiceTabChanged);
     _serviceTabController.dispose();
     super.dispose();
+  }
+
+  void _handleServiceTabChanged() {
+    final index = _serviceTabController.index;
+    if (index == _lastServiceTabIndex) return;
+    _lastServiceTabIndex = index;
+    if (index == 2 && context.read<AuthBloc>().state is AuthAuthenticated) {
+      _loadCarBookings();
+    }
   }
 
   Future<void> _checkScheduleChange(
@@ -75,32 +243,115 @@ class _MyTripsScreenState extends State<MyTripsScreen>
         elevation: 0,
         surfaceTintColor: Colors.transparent,
       ),
-      body: BlocBuilder<BookingBloc, BookingState>(
-        builder: (context, state) {
-          if (state is BookingLoading) {
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
+      body: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, authState) {
+          if (authState is! AuthAuthenticated) {
+            return _buildGuestPrompt();
           }
-          if (state is BookingsListLoaded) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              for (final booking in state.bookings) {
-                _checkScheduleChange(context, booking);
+          return BlocBuilder<BookingBloc, BookingState>(
+            builder: (context, state) {
+              List<Booking> allBookings = [];
+
+              if (state is BookingsListLoaded) {
+                allBookings.addAll(state.bookings);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  for (final booking in state.bookings) {
+                    _checkScheduleChange(context, booking);
+                  }
+                });
               }
-            });
-            return _buildTabbedView(state.bookings);
-          }
-          if (state is BookingCancelled) {
-            context.read<BookingBloc>().add(GetUserBookingsRequested());
-            return const Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          }
-          if (state is BookingError) {
-            return _buildError(state.message);
-          }
-          return _buildEmpty();
+
+              // Add local bookings
+              allBookings.addAll(_localBookings);
+
+              // Remove duplicates by PNR
+              final seen = <String>{};
+              allBookings = allBookings.where((b) {
+                final key = b.pnr.isNotEmpty ? b.pnr : 'id_${b.id}';
+                if (seen.contains(key)) return false;
+                seen.add(key);
+                return true;
+              }).toList();
+
+              if (allBookings.isEmpty &&
+                  state is! BookingLoading &&
+                  !_cruiseBookingsLoading &&
+                  _cruiseBookings.isEmpty &&
+                  _cruiseBookingsError == null &&
+                  !_hotelBookingsLoading &&
+                  _hotelBookings.isEmpty &&
+                  _hotelBookingsError == null) {
+                return _buildEmpty();
+              }
+
+              if (state is BookingCancelled) {
+                context.read<BookingBloc>().add(GetUserBookingsRequested());
+                return const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                );
+              }
+
+              if (state is BookingError &&
+                  allBookings.isEmpty &&
+                  !_cruiseBookingsLoading &&
+                  _cruiseBookings.isEmpty &&
+                  _cruiseBookingsError == null &&
+                  !_hotelBookingsLoading &&
+                  _hotelBookings.isEmpty &&
+                  _hotelBookingsError == null) {
+                return _buildError(state.message);
+              }
+
+              return _buildTabbedView(allBookings);
+            },
+          );
         },
+      ),
+    );
+  }
+
+  Widget _buildGuestPrompt() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.airplane_ticket_outlined,
+              size: 64,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              AppLocalizations.of(context)!.signInToAccessBookings,
+              style: AppTextStyles.h4,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              AppLocalizations.of(context)!.guestBookingsMessage,
+              style: AppTextStyles.bodySmall,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => context.push(AppRoutes.login),
+                child: Text(AppLocalizations.of(context)!.signIn),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => context.push(AppRoutes.signup),
+                child: Text(AppLocalizations.of(context)!.createAccount),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -231,10 +482,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                 icon: Icons.directions_car_outlined,
                 label: 'car',
               ),
-              _buildServiceBookings(
-                icon: Icons.directions_boat_outlined,
-                label: 'cruise',
-              ),
+              _buildCruiseBookings(),
             ],
           ),
         ),
@@ -278,18 +526,37 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       length: 3,
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('Your hotel bookings',
+                      style: AppTextStyles.bodyLarge),
+                ),
+                IconButton(
+                  tooltip: 'Refresh hotel bookings',
+                  onPressed: _hotelBookingsLoading ? null : _loadHotelBookings,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 14),
           _buildStatusTabs(),
           const SizedBox(height: 10),
           Expanded(
             child: TabBarView(
               children: [
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'upcoming'),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'cancelled'),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'finished'),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('upcoming'), 'upcoming',
+                    icon: icon, label: label),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('cancelled'), 'cancelled',
+                    icon: icon, label: label),
+                _buildHotelBookingStatus(
+                    _hotelsByStatus('finished'), 'finished',
+                    icon: icon, label: label),
               ],
             ),
           ),
@@ -298,11 +565,292 @@ class _MyTripsScreenState extends State<MyTripsScreen>
     );
   }
 
+  List<HotelBookingConfirmation> _hotelsByStatus(String status) {
+    final today = DateUtils.dateOnly(DateTime.now());
+    return _hotelBookings.where((booking) {
+      final bookingStatus = booking.bookingStatus.toLowerCase();
+      if (bookingStatus.contains('cancel')) return status == 'cancelled';
+      final checkOut = DateTime.tryParse(booking.checkOut);
+      final isFinished =
+          checkOut != null && DateUtils.dateOnly(checkOut).isBefore(today);
+      return status == (isFinished ? 'finished' : 'upcoming');
+    }).toList(growable: false);
+  }
+
+  Widget _buildHotelBookingStatus(
+    List<HotelBookingConfirmation> bookings,
+    String status, {
+    required IconData icon,
+    required String label,
+  }) {
+    if (_hotelBookingsLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_hotelBookingsError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _hotelBookingsError!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _loadHotelBookings,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (bookings.isEmpty) {
+      return _buildServiceEmptyState(icon: icon, label: label, status: status);
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      itemCount: bookings.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, index) => _buildHotelBookingCard(bookings[index]),
+    );
+  }
+
+  Widget _buildHotelBookingCard(HotelBookingConfirmation booking) {
+    final amount = booking.currency.toUpperCase() == 'GBP'
+        ? '£${booking.price.toStringAsFixed(2)}'
+        : '${booking.currency} ${booking.price.toStringAsFixed(2)}';
+    final checkIn = DateTime.tryParse(booking.checkIn);
+    final checkOut = DateTime.tryParse(booking.checkOut);
+    final stay = checkIn != null && checkOut != null
+        ? '${DateFormat('d MMM yyyy').format(checkIn)} - '
+            '${DateFormat('d MMM yyyy').format(checkOut)}'
+        : '${booking.checkIn} - ${booking.checkOut}';
+    final guestName =
+        '${booking.guest.firstName} ${booking.guest.lastName}'.trim();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.hotel_outlined, color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Text(booking.hotelName, style: AppTextStyles.h4)),
+                _buildStatusChip(booking.bookingStatus),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (booking.destination?.isNotEmpty == true)
+              _carBookingRow(
+                Icons.location_on_outlined,
+                'Destination',
+                booking.destination!,
+              ),
+            _carBookingRow(Icons.calendar_today_outlined, 'Stay', stay),
+            if (booking.roomName?.isNotEmpty == true)
+              _carBookingRow(
+                Icons.meeting_room_outlined,
+                'Room',
+                booking.roomName!,
+              ),
+            _carBookingRow(
+              Icons.people_outline,
+              'Guests / rooms',
+              '${booking.adults + booking.children} guests / ${booking.rooms} room(s)',
+            ),
+            if (guestName.isNotEmpty)
+              _carBookingRow(Icons.person_outline, 'Lead guest', guestName),
+            const Divider(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ref: ${booking.bookingReference}',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+                Text(amount, style: AppTextStyles.price),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCruiseBookings() {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final upcoming = _cruiseBookings.where((booking) {
+      return !booking.status.toLowerCase().contains('cancel') &&
+          !DateUtils.dateOnly(booking.selectedDate).isBefore(today);
+    }).toList();
+    final finished = _cruiseBookings.where((booking) {
+      return !booking.status.toLowerCase().contains('cancel') &&
+          DateUtils.dateOnly(booking.selectedDate).isBefore(today);
+    }).toList();
+    final cancelled = _cruiseBookings
+        .where((booking) => booking.status.toLowerCase().contains('cancel'))
+        .toList();
+
+    return DefaultTabController(
+      length: 3,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text('Your cruise bookings',
+                      style: AppTextStyles.bodyLarge),
+                ),
+                IconButton(
+                  tooltip: 'Refresh cruise bookings',
+                  onPressed:
+                      _cruiseBookingsLoading ? null : _loadCruiseBookings,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+          ),
+          _buildStatusTabs(),
+          const SizedBox(height: 10),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _buildCruiseBookingStatus(upcoming, 'upcoming'),
+                _buildCruiseBookingStatus(cancelled, 'cancelled'),
+                _buildCruiseBookingStatus(finished, 'finished'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCruiseBookingStatus(
+    List<CruiseBookingSummary> bookings,
+    String status,
+  ) {
+    if (_cruiseBookingsLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+    if (_cruiseBookingsError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _cruiseBookingsError!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _loadCruiseBookings,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (bookings.isEmpty) {
+      return _buildServiceEmptyState(
+        icon: Icons.directions_boat_outlined,
+        label: 'cruise',
+        status: status,
+      );
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      itemCount: bookings.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, index) => _buildCruiseBookingCard(bookings[index]),
+    );
+  }
+
+  Widget _buildCruiseBookingCard(CruiseBookingSummary booking) {
+    final amount = booking.currency.toUpperCase() == 'GBP'
+        ? '£${booking.totalPrice.toStringAsFixed(2)}'
+        : '${booking.currency} ${booking.totalPrice.toStringAsFixed(2)}';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.directions_boat_outlined,
+                    color: AppColors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(booking.cruiseTitle, style: AppTextStyles.h4),
+                ),
+                _buildStatusChip(booking.status),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (booking.shipName.isNotEmpty)
+              Text(booking.shipName, style: AppTextStyles.bodyMedium),
+            if (booking.departurePort.isNotEmpty)
+              _carBookingRow(
+                Icons.location_on_outlined,
+                'Departure',
+                booking.departurePort,
+              ),
+            _carBookingRow(
+              Icons.calendar_today_outlined,
+              'Sailing',
+              DateFormat('d MMM yyyy').format(booking.selectedDate),
+            ),
+            _carBookingRow(
+                Icons.meeting_room_outlined, 'Cabin', booking.cabinName),
+            _carBookingRow(
+              Icons.people_outline,
+              'Guests',
+              '${booking.guestCount}',
+            ),
+            const Divider(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Ref: ${booking.bookingReference}',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+                Text(amount, style: AppTextStyles.price),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCarBookings({
     required IconData icon,
     required String label,
   }) {
-    final carBooking = getIt<BookingSession>().carBooking;
     return DefaultTabController(
       length: 3,
       child: Column(
@@ -313,14 +861,21 @@ class _MyTripsScreenState extends State<MyTripsScreen>
           Expanded(
             child: TabBarView(
               children: [
-                carBooking == null
-                    ? _buildServiceEmptyState(
-                        icon: icon, label: label, status: 'upcoming')
-                    : _buildCarBookingList(carBooking),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'cancelled'),
-                _buildServiceEmptyState(
-                    icon: icon, label: label, status: 'finished'),
+                _buildCarBookingsForStatus(
+                  icon: icon,
+                  label: label,
+                  status: 'upcoming',
+                ),
+                _buildCarBookingsForStatus(
+                  icon: icon,
+                  label: label,
+                  status: 'cancelled',
+                ),
+                _buildCarBookingsForStatus(
+                  icon: icon,
+                  label: label,
+                  status: 'finished',
+                ),
               ],
             ),
           ),
@@ -329,84 +884,147 @@ class _MyTripsScreenState extends State<MyTripsScreen>
     );
   }
 
-  Widget _buildCarBookingList(CarBookingRecord booking) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-      children: [
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.directions_car,
-                          color: AppColors.textOnPrimary),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(booking.car.name, style: AppTextStyles.h4),
-                          const SizedBox(height: 3),
-                          Text(booking.car.companyName,
-                              style: AppTextStyles.bodySmall),
-                        ],
-                      ),
-                    ),
-                    _buildStatusChip(booking.status),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _carBookingRow(
-                  Icons.location_on_outlined,
-                  'Pick-up',
-                  booking.criteria.pickupLocation,
-                ),
-                _carBookingRow(
-                  Icons.calendar_today_outlined,
-                  'Dates',
-                  '${DateFormat('d MMM yyyy').format(booking.criteria.pickupDate)} - '
-                      '${DateFormat('d MMM yyyy').format(booking.criteria.returnDate)}',
-                ),
-                _carBookingRow(
-                  Icons.schedule_outlined,
-                  'Duration',
-                  '${booking.criteria.rentalDays} day${booking.criteria.rentalDays == 1 ? '' : 's'}',
-                ),
-                if (booking.extras.isNotEmpty)
-                  _carBookingRow(
-                    Icons.add_circle_outline,
-                    'Extras',
-                    booking.extras.join(', '),
-                  ),
-                const Divider(height: 24),
-                Row(
-                  children: [
-                    Text('Total paid', style: AppTextStyles.bodyLarge),
-                    const Spacer(),
-                    Text('£${booking.totalPrice.toStringAsFixed(2)}',
-                        style: AppTextStyles.price),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text('Reference: ${booking.reference}',
-                    style: AppTextStyles.caption),
-              ],
-            ),
+  Widget _buildCarBookingsForStatus({
+    required IconData icon,
+    required String label,
+    required String status,
+  }) {
+    if (_carBookingsLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_carBookingsError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                _carBookingsError!,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: _loadCarBookings,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
           ),
         ),
-      ],
+      );
+    }
+
+    final today = DateUtils.dateOnly(DateTime.now());
+    final bookings = _carBookings.where((booking) {
+      final cancelled = booking.status.toLowerCase().contains('cancel');
+      if (status == 'cancelled') return cancelled;
+      if (cancelled) return false;
+      final returnDate = booking.returnDate;
+      final isFinished =
+          returnDate != null && DateUtils.dateOnly(returnDate).isBefore(today);
+      return status == 'finished' ? isFinished : !isFinished;
+    }).toList(growable: false);
+    if (bookings.isEmpty) {
+      return _buildServiceEmptyState(icon: icon, label: label, status: status);
+    }
+    return _buildCarBookingList(bookings);
+  }
+
+  Widget _buildCarBookingList(List<CarHireBooking> bookings) {
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      itemCount: bookings.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      itemBuilder: (_, index) => _buildCarBookingCard(bookings[index]),
+    );
+  }
+
+  Widget _buildCarBookingCard(CarHireBooking booking) {
+    final dates = booking.pickupDate != null && booking.returnDate != null
+        ? '${DateFormat('d MMM yyyy').format(booking.pickupDate!)} - '
+            '${DateFormat('d MMM yyyy').format(booking.returnDate!)}'
+        : 'Dates unavailable';
+    final total = booking.currency.toUpperCase() == 'GBP'
+        ? '£${booking.total.toStringAsFixed(2)}'
+        : '${booking.currency} ${booking.total.toStringAsFixed(2)}';
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.directions_car,
+                      color: AppColors.textOnPrimary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(booking.vehicleName, style: AppTextStyles.h4),
+                      if (booking.companyName.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(booking.companyName,
+                            style: AppTextStyles.bodySmall),
+                      ],
+                    ],
+                  ),
+                ),
+                _buildStatusChip(booking.status),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (booking.pickupLocation.isNotEmpty)
+              _carBookingRow(
+                Icons.location_on_outlined,
+                'Pick-up',
+                booking.pickupLocation,
+              ),
+            if (booking.dropoffLocation.isNotEmpty)
+              _carBookingRow(
+                Icons.location_on_outlined,
+                'Drop-off',
+                booking.dropoffLocation,
+              ),
+            _carBookingRow(Icons.calendar_today_outlined, 'Dates', dates),
+            _carBookingRow(
+              Icons.schedule_outlined,
+              'Duration',
+              '${booking.rentalDays} day${booking.rentalDays == 1 ? '' : 's'}',
+            ),
+            if (booking.extras.isNotEmpty)
+              _carBookingRow(
+                Icons.add_circle_outline,
+                'Extras',
+                booking.extras.join(', '),
+              ),
+            const Divider(height: 24),
+            Row(
+              children: [
+                Text('Total', style: AppTextStyles.bodyLarge),
+                const Spacer(),
+                Text(total, style: AppTextStyles.price),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('Reference: ${booking.reference}',
+                style: AppTextStyles.caption),
+          ],
+        ),
+      ),
     );
   }
 

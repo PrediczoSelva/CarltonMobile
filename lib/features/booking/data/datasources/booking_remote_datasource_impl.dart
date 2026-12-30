@@ -41,18 +41,41 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
   }
 
   @override
+  Future<BookingModel> saveDraftBooking(Map<String, dynamic> payload) async {
+    try {
+      final response = await _apiClient.post<dynamic>(
+        '$_basePath/draft',
+        data: payload,
+      );
+      final data = response.data as Map<String, dynamic>;
+      final booking = data['booking'];
+      return BookingModel.fromJson(
+        booking is Map<String, dynamic> ? booking : data,
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
   Future<List<BookingModel>> getUserBookings() async {
     try {
+      debugPrint('[BookingAPI] GET $_basePath');
       final response = await _apiClient.get<dynamic>(_basePath);
+      debugPrint(
+          '[BookingAPI] Response status: ${response.statusCode}, data: ${response.data}');
       final data = response.data;
       if (data == null) return [];
       final List<dynamic> list = data is List
           ? data
           : (data as Map<String, dynamic>)['bookings'] as List<dynamic>? ?? [];
+      debugPrint('[BookingAPI] Parsed ${list.length} bookings');
       return list
           .map((json) => BookingModel.fromJson(json as Map<String, dynamic>))
           .toList();
     } on DioException catch (e) {
+      debugPrint(
+          '[BookingAPI] Error: ${e.response?.statusCode}, ${e.response?.data}');
       throw _handleDioError(e);
     }
   }
@@ -229,6 +252,10 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
     String? barclaycardReference,
     String? barclaycardLast4,
     bool deferCarltonPayment = false,
+    String? bookingGroupId,
+    String? bookingType,
+    String? legLabel,
+    int? draftBookingId,
   }) async {
     final path =
     isGuest ? '$_basePath/amadeus/guest/book' : '$_basePath/amadeus/book';
@@ -246,6 +273,10 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
           if (flightSnapshotJson != null)
             'flightSnapshotJson': flightSnapshotJson,
           'deferCarltonPayment': deferCarltonPayment,
+          if (bookingGroupId != null) 'bookingGroupId': bookingGroupId,
+          if (bookingType != null) 'bookingType': bookingType,
+          if (legLabel != null) 'legLabel': legLabel,
+          if (draftBookingId != null) 'draftBookingId': draftBookingId,
           if (stripePaymentIntentId.isNotEmpty)
             'stripePaymentIntentId': stripePaymentIntentId,
           if (paypalOrderId != null && paypalOrderId.isNotEmpty)
@@ -266,6 +297,119 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
         throw Exception('Invalid booking response from Amadeus.');
       }
       return BookingModel.fromJson(booking);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> accelyaVerify({
+    required String accelyaOfferToken,
+    required int adultCount,
+    required int childCount,
+    required int infantCount,
+  }) async {
+    try {
+      final response = await _apiClient.post<dynamic>(
+        '$_basePath/accelya/verify',
+        data: {
+          'accelyaOfferToken': accelyaOfferToken,
+          'adultCount': adultCount,
+          'childCount': childCount,
+          'infantCount': infantCount,
+        },
+      );
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<BookingModel> accelyaBook({
+    required String accelyaOfferToken,
+    required List<Map<String, dynamic>> passengers,
+    required Map<String, dynamic> contact,
+    required String bookingClass,
+    required double quotedTotal,
+    String? flightSnapshotJson,
+    String? bookingGroupId,
+    String? bookingType,
+    String? legLabel,
+    int? draftBookingId,
+    bool deferCarltonPayment = false,
+    bool isGuest = false,
+  }) async {
+    final path =
+        isGuest ? '$_basePath/accelya/guest/book' : '$_basePath/accelya/book';
+    try {
+      final response = await _apiClient.post<dynamic>(
+        path,
+        data: {
+          'accelyaOfferToken': accelyaOfferToken,
+          'passengers': passengers,
+          'contact': contact,
+          'bookingClass': bookingClass,
+          'quotedTotal': quotedTotal,
+          if (flightSnapshotJson != null)
+            'flightSnapshotJson': flightSnapshotJson,
+          if (bookingGroupId != null) 'bookingGroupId': bookingGroupId,
+          if (bookingType != null) 'bookingType': bookingType,
+          if (legLabel != null) 'legLabel': legLabel,
+          if (draftBookingId != null) 'draftBookingId': draftBookingId,
+          'deferCarltonPayment': deferCarltonPayment,
+        },
+      );
+      final data = response.data as Map<String, dynamic>;
+      final booking = data['booking'];
+      if (booking is! Map<String, dynamic>) {
+        throw Exception('Invalid booking response from Accelya.');
+      }
+      return BookingModel.fromJson(booking);
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> linkSplitBookings({
+    required int leadBookingId,
+    required List<int> siblingBookingIds,
+    required double customerTotal,
+    bool isGuest = false,
+  }) async {
+    final path =
+        isGuest ? '$_basePath/split/guest/link' : '$_basePath/split/link';
+    try {
+      await _apiClient.post<dynamic>(
+        path,
+        data: {
+          'leadBookingId': leadBookingId,
+          'siblingBookingIds': siblingBookingIds,
+          'customerTotal': customerTotal,
+        },
+      );
+    } on DioException catch (e) {
+      throw _handleDioError(e);
+    }
+  }
+
+  @override
+  Future<void> abortSplitBookings({
+    required List<int> bookingIds,
+    required String reason,
+    bool isGuest = false,
+  }) async {
+    final path =
+        isGuest ? '$_basePath/split/guest/abort' : '$_basePath/split/abort';
+    try {
+      await _apiClient.post<dynamic>(
+        path,
+        data: {
+          'bookingIds': bookingIds,
+          'reason': reason,
+        },
+      );
     } on DioException catch (e) {
       throw _handleDioError(e);
     }
@@ -332,7 +476,9 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
           'providerBaseFare': providerBaseFare,
           if (flightSnapshotJson != null)
             'flightSnapshotJson': flightSnapshotJson,
-          'deferCarltonPayment': deferCarltonPayment,
+            'deferCarltonPayment': deferCarltonPayment,
+          if (stripePaymentIntentId != null && stripePaymentIntentId.isNotEmpty)
+            'stripePaymentIntentId': stripePaymentIntentId,
         },
       );
       debugPrint('[Travelport] book response: ${response.data}');

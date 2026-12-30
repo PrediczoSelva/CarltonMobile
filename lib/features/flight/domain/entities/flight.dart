@@ -20,12 +20,12 @@ class Flight {
     this.seatsAvailable = 0,
     this.segmentKeys = const [],
     this.providerOfferId,
+    this.splitOfferJson,
   });
 
   factory Flight.fromJson(Map<String, dynamic> json) {
     if (kDebugMode) {
       print('[Flight.fromJson] keys=${json.keys.toList()}');
-      print('[Flight.fromJson] raw=$json');
     }
 
     String? _s(dynamic a,
@@ -42,26 +42,44 @@ class Flight {
       return null;
     }
 
-    int _i(dynamic a, [dynamic b, dynamic c, dynamic d]) {
-      for (final v in [a, b, c, d]) {
+    int? _i(dynamic a,
+        [dynamic b,
+        dynamic c,
+        dynamic d,
+        dynamic e,
+        dynamic f,
+        dynamic g,
+        dynamic h]) {
+      for (final v in [a, b, c, d, e, f, g, h]) {
         if (v is int) return v;
         if (v is String) {
           final parsed = int.tryParse(v);
           if (parsed != null) return parsed;
         }
-      }
-      return 0;
-    }
-
-    num? _n(dynamic a, [dynamic b, dynamic c, dynamic d, dynamic e]) {
-      for (final v in [a, b, c, d, e]) {
-        if (v is num) return v;
-        if (v is String) {
-          final parsed = num.tryParse(v);
-          if (parsed != null) return parsed;
+        if (v is List && v.isNotEmpty) {
+          // For segmentKeys, use hash
+          return v.join('|').hashCode.abs();
         }
       }
       return null;
+    }
+
+    num? _n(List<dynamic> values) {
+      num? zeroValue;
+      for (final v in values) {
+        if (v is num) {
+          if (v != 0) return v;
+          zeroValue ??= v;
+        }
+        if (v is String) {
+          final parsed = num.tryParse(v);
+          if (parsed != null) {
+            if (parsed != 0) return parsed;
+            zeroValue ??= parsed;
+          }
+        }
+      }
+      return zeroValue;
     }
 
     DateTime? _dt(dynamic a, [dynamic b, dynamic c, dynamic d, dynamic e]) {
@@ -74,13 +92,62 @@ class Flight {
       return null;
     }
 
+    int _generateIdFromData(Map<String, dynamic> json) {
+      // Try to generate a stable ID from available data
+      final segments = json['segmentKeys'] as List<dynamic>?;
+      final providerOfferId = json['providerOfferId'] as String?;
+      final bookingKey = json['bookingKey'] as String?;
+
+      if (segments != null && segments.isNotEmpty) {
+        final combined = segments.join('|');
+        return combined.hashCode.abs();
+      }
+      if (providerOfferId != null && providerOfferId.isNotEmpty) {
+        return providerOfferId.hashCode.abs();
+      }
+      if (bookingKey != null && bookingKey.isNotEmpty) {
+        return bookingKey.hashCode.abs();
+      }
+      // Fallback: hash from flight code + origin + destination + departure
+      final code = json['flightCode'] as String? ?? '';
+      final origin = json['origin'] as String? ?? '';
+      final dest = json['destination'] as String? ?? '';
+      final dep = json['departureTime'] as String? ?? '';
+      return '$code|$origin|$dest|$dep'.hashCode.abs();
+    }
+
     final route = json['route'] as Map<String, dynamic>? ??
         json['Route'] as Map<String, dynamic>?;
     final priceObj =
         json['price'] is Map ? json['price'] as Map<String, dynamic> : null;
+    final atlasRoutingIdentifier =
+        _s(json['atlasRoutingIdentifier'], json['AtlasRoutingIdentifier']);
+    final amadeusOfferToken =
+        _s(json['amadeusOfferToken'], json['AmadeusOfferToken']);
+    final rawSource = _s(
+        json['source'], json['Source'], json['dataSource'], json['DataSource']);
+    final normalizedSource = rawSource?.toLowerCase() ?? '';
+    final source = normalizedSource.contains('atlas')
+        ? rawSource!
+        : atlasRoutingIdentifier != null
+            ? 'Atlas'
+            : normalizedSource.contains('amadeus')
+                ? rawSource!
+                : amadeusOfferToken != null
+                    ? 'Amadeus'
+                    : rawSource ?? '';
 
     return Flight(
-      id: _i(json['id'], json['flightId'], json['Id'], json['flightID']),
+      id: _i(
+              json['id'],
+              json['flightId'],
+              json['Id'],
+              json['flightID'],
+              json['providerOfferId'],
+              json['provider_offer_id'],
+              json['segmentKeys'],
+              json['bookingKey']) ??
+          _generateIdFromData(json),
       airline: _s(json['airline'], json['airlineName'], json['Airline'],
               json['carrier'], json['carrierName']) ??
           '',
@@ -124,14 +191,26 @@ class Flight {
               json['journeyTime'], json['flightDuration']) ??
           '',
       stops: _i(json['stops'], json['numberOfStops'], json['Stops'],
-          json['stopCount']),
+              json['stopCount']) ??
+          0,
       stopLocations: (json['stopLocations'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
-      price: _n(priceObj?['amount'], priceObj?['price'], json['price'],
-                  json['basePrice'], json['Price'])
-              ?.toDouble() ??
+      price: _n([
+            priceObj?['amount'],
+            priceObj?['price'],
+            priceObj?['total'],
+            priceObj?['totalAmount'],
+            priceObj?['value'],
+            json['price'],
+            json['Price'],
+            json['basePrice'],
+            json['totalPrice'],
+            json['TotalPrice'],
+            json['totalAmount'],
+            json['TotalAmount'],
+          ])?.toDouble() ??
           0,
       currency: _s(json['currency'], json['currencyCode'], json['Currency'],
               priceObj?['currency']) ??
@@ -140,24 +219,25 @@ class Flight {
               json['equipment'], json['aircraftType']) ??
           '',
       bookingKey: _s(
-          json['bookingKey'],
-          json['BookingKey'],
-          json['atlasRoutingIdentifier'],
-          json['AtlasRoutingIdentifier'],
-          json['routingIdentifier'],
-          json['amadeusOfferToken'],
-          json['fareKey'],
-          json['FareKey']),
-      source: _s(json['source'], json['Source'], json['dataSource'],
-              json['DataSource']) ??
+            json['bookingKey'],
+            json['BookingKey'],
+            atlasRoutingIdentifier,
+            json['routingIdentifier'],
+            amadeusOfferToken,
+            json['fareKey'],
+            json['FareKey'],
+          ) ??
           '',
+      source: source,
       seatsAvailable: _i(json['seatsAvailable'], json['SeatsAvailable'],
-          json['seatsAvailable'], json['SeatsAvailable']),
+              json['seatsAvailable'], json['SeatsAvailable']) ??
+          0,
       segmentKeys: (json['segmentKeys'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
           const [],
       providerOfferId: _s(json['providerOfferId'], json['ProviderOfferId']),
+      splitOfferJson: _s(json['splitOfferJson'], json['SplitOfferJson']),
     );
   }
 
@@ -179,6 +259,7 @@ class Flight {
   final int seatsAvailable;
   final List<String> segmentKeys;
   final String? providerOfferId;
+  final String? splitOfferJson;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -199,6 +280,7 @@ class Flight {
         'seatsAvailable': seatsAvailable,
         'segmentKeys': segmentKeys,
         'providerOfferId': providerOfferId,
+        if (splitOfferJson != null) 'splitOfferJson': splitOfferJson,
       };
 
   String get stopsText =>

@@ -44,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     context.read<AuthBloc>().add(
           AuthLoginRequested(
-            username: email,
+            email: email,
             password: password,
           ),
         );
@@ -127,6 +127,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton(
                   onPressed: () => context.push('/signup'),
                   child: Text(AppLocalizations.of(context)!.dontHaveAccount),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () => context.go('/home'),
+                  child: Text(AppLocalizations.of(context)!.skipForNow),
                 ),
               ],
             ),

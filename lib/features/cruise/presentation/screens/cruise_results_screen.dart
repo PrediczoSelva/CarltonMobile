@@ -6,6 +6,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/cruise.dart';
 import '../../domain/entities/cruise_search_criteria.dart';
+import 'cruise_details_screen.dart';
 
 class CruiseSearchResultArgs {
   const CruiseSearchResultArgs({required this.criteria, required this.cruises});
@@ -84,7 +85,7 @@ class _CruiseResultsScreenState extends State<CruiseResultsScreen> {
                 ),
                 IconButton(
                     tooltip: l10n.modifySearchTooltip,
-                    onPressed: () => context.pop(),
+                    onPressed: () => context.pop(true),
                     icon: const Icon(Icons.edit_outlined)),
               ],
             ),
@@ -97,11 +98,11 @@ class _CruiseResultsScreenState extends State<CruiseResultsScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     itemCount: cruises.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, index) =>
-                        _CruiseCard(
-                          cruise: cruises[index],
-                          onViewDetails: () => _viewDetails(context, cruises[index]),
-                        ),
+                    itemBuilder: (_, index) => _CruiseCard(
+                      cruise: cruises[index],
+                      onViewDetails: () =>
+                          _viewDetails(context, cruises[index]),
+                    ),
                   ),
           ),
         ],
@@ -126,11 +127,11 @@ class _CruiseResultsScreenState extends State<CruiseResultsScreen> {
                   value: 'price-asc', child: Text(l10n.priceLowHigh)),
               DropdownMenuItem(
                   value: 'price-desc', child: Text(l10n.priceHighLow)),
-              DropdownMenuItem(
+              const DropdownMenuItem(
                   value: 'duration-asc', child: Text('Shortest duration')),
-              DropdownMenuItem(
+              const DropdownMenuItem(
                   value: 'duration-desc', child: Text('Longest duration')),
-              DropdownMenuItem(
+              const DropdownMenuItem(
                   value: 'rating-desc', child: Text('Highest rating')),
             ],
             onChanged: (value) =>
@@ -165,22 +166,29 @@ class _CruiseResultsScreenState extends State<CruiseResultsScreen> {
   Widget _emptyState() {
     final l10n = AppLocalizations.of(context)!;
     return Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const Icon(Icons.directions_boat_outlined,
-            size: 52, color: AppColors.textSecondary),
-        const SizedBox(height: 12),
-        Text(l10n.noCruisesFound, style: AppTextStyles.h4),
-        const SizedBox(height: 8),
-        const Text('Try changing your destination, port, or filters.'),
-        TextButton.icon(
-            onPressed: () => context.pop(),
-            icon: const Icon(Icons.search),
-            label: Text(l10n.modifySearch)),
-      ]));
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.directions_boat_outlined,
+          size: 52, color: AppColors.textSecondary),
+      const SizedBox(height: 12),
+      Text(l10n.noCruisesFound, style: AppTextStyles.h4),
+      const SizedBox(height: 8),
+      const Text('Try changing your destination, port, or filters.'),
+      TextButton.icon(
+          onPressed: () => context.pop(true),
+          icon: const Icon(Icons.search),
+          label: Text(l10n.modifySearch)),
+    ]));
   }
 
   void _viewDetails(BuildContext context, Cruise cruise) {
-    context.push('/cruises/${cruise.id}', extra: cruise);
+    context.push(
+      '/cruises/${cruise.id}',
+      extra: CruiseDetailsArgs(
+        cruise: cruise,
+        guests: widget.args.criteria.guests,
+        cabinsCount: widget.args.criteria.cabinsCount,
+      ),
+    );
   }
 }
 

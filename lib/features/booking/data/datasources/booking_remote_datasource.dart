@@ -8,6 +8,7 @@ import '../../domain/entities/schedule_change.dart';
 
 abstract class BookingRemoteDatasource {
   Future<BookingModel> createBooking(BookingRequest request);
+  Future<BookingModel> saveDraftBooking(Map<String, dynamic> payload);
   Future<List<BookingModel>> getUserBookings();
   Future<BookingModel?> getBookingById(int id);
   Future<void> cancelBooking(int id);
@@ -60,6 +61,42 @@ abstract class BookingRemoteDatasource {
     String? barclaycardReference,
     String? barclaycardLast4,
     bool deferCarltonPayment = false,
+    String? bookingGroupId,
+    String? bookingType,
+    String? legLabel,
+    int? draftBookingId,
+  });
+
+  Future<Map<String, dynamic>> accelyaVerify({
+    required String accelyaOfferToken,
+    required int adultCount,
+    required int childCount,
+    required int infantCount,
+  });
+  Future<BookingModel> accelyaBook({
+    required String accelyaOfferToken,
+    required List<Map<String, dynamic>> passengers,
+    required Map<String, dynamic> contact,
+    required String bookingClass,
+    required double quotedTotal,
+    String? flightSnapshotJson,
+    String? bookingGroupId,
+    String? bookingType,
+    String? legLabel,
+    int? draftBookingId,
+    bool deferCarltonPayment = false,
+    bool isGuest = false,
+  });
+  Future<void> linkSplitBookings({
+    required int leadBookingId,
+    required List<int> siblingBookingIds,
+    required double customerTotal,
+    bool isGuest = false,
+  });
+  Future<void> abortSplitBookings({
+    required List<int> bookingIds,
+    required String reason,
+    bool isGuest = false,
   });
 
   Future<TravelportVerifyResponse> travelportVerify({

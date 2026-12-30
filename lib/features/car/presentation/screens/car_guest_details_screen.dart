@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/di/injection.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
@@ -32,7 +34,16 @@ class _CarGuestDetailsScreenState extends State<CarGuestDetailsScreen> {
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _flightController = TextEditingController();
+  List<Map<String, dynamic>> _savedTravellers = [];
+  bool _loadingTravellers = true;
+  bool _travellersLoadFailed = false;
   String _title = 'Mr';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedTravellers();
+  }
 
   @override
   void dispose() {
@@ -44,6 +55,66 @@ class _CarGuestDetailsScreenState extends State<CarGuestDetailsScreen> {
     super.dispose();
   }
 
+  Future<void> _loadSavedTravellers() async {
+    final travellers = <Map<String, dynamic>>[];
+    var loadFailed = false;
+    final api = getIt<ApiClient>();
+
+    try {
+      final response = await api.get<dynamic>('/profile/personal');
+      if (response.data is Map) {
+        travellers.add(Map<String, dynamic>.from(response.data as Map));
+      }
+    } catch (_) {
+      loadFailed = true;
+    }
+
+    try {
+      final response = await api.get<dynamic>('/profile/travellers');
+      if (response.data is List) {
+        travellers.addAll(
+          (response.data as List)
+              .whereType<Map>()
+              .map((traveller) => Map<String, dynamic>.from(traveller)),
+        );
+      }
+    } catch (_) {
+      loadFailed = true;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _savedTravellers = travellers;
+      _loadingTravellers = false;
+      _travellersLoadFailed = loadFailed;
+    });
+  }
+
+  String _travellerName(Map<String, dynamic> traveller) {
+    final parts = [
+      traveller['title']?.toString() ?? '',
+      traveller['firstName']?.toString() ?? '',
+      traveller['lastName']?.toString() ?? '',
+    ].where((part) => part.isNotEmpty);
+    final name = parts.join(' ');
+    if (name.isNotEmpty) return name;
+    return traveller['name']?.toString().isNotEmpty == true
+        ? traveller['name'].toString()
+        : 'Saved traveller';
+  }
+
+  void _selectSavedTraveller(Map<String, dynamic> traveller) {
+    setState(() {
+      final savedTitle = traveller['title']?.toString();
+      _title =
+          ['Mr', 'Mrs', 'Ms', 'Dr'].contains(savedTitle) ? savedTitle! : 'Mr';
+      _firstNameController.text = traveller['firstName']?.toString() ?? '';
+      _lastNameController.text = traveller['lastName']?.toString() ?? '';
+      _emailController.text = traveller['email']?.toString() ?? '';
+      _phoneController.text = traveller['phone']?.toString() ?? '';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,6 +124,8 @@ class _CarGuestDetailsScreenState extends State<CarGuestDetailsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
           children: [
+            _buildSavedTravellers(),
+            const SizedBox(height: 16),
             Text('Who is the main driver?', style: AppTextStyles.h3),
             const SizedBox(height: 6),
             Text(
@@ -106,6 +179,55 @@ class _CarGuestDetailsScreenState extends State<CarGuestDetailsScreen> {
               label: 'Continue to payment',
               onPressed: _submit,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSavedTravellers() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Saved travellers', style: AppTextStyles.h4),
+            const SizedBox(height: 12),
+            if (_loadingTravellers)
+              const Center(child: CircularProgressIndicator())
+            else if (_savedTravellers.isEmpty)
+              Text(
+                _travellersLoadFailed
+                    ? 'Saved travellers could not be loaded. Enter the driver details below.'
+                    : 'No saved travellers yet. Enter the driver details below.',
+                style: AppTextStyles.bodySmall,
+              )
+            else
+              DropdownButtonFormField<int>(
+                decoration:
+                    const InputDecoration(labelText: 'Choose a traveller'),
+                items: [
+                  for (var index = 0; index < _savedTravellers.length; index++)
+                    DropdownMenuItem(
+                      value: index,
+                      child: Text(_travellerName(_savedTravellers[index])),
+                    ),
+                ],
+                onChanged: (index) {
+                  if (index != null) {
+                    _selectSavedTraveller(_savedTravellers[index]);
+                  }
+                },
+              ),
+            if (_travellersLoadFailed && _savedTravellers.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Some saved travellers could not be loaded.',
+                style: AppTextStyles.bodySmall
+                    .copyWith(color: AppColors.textSecondary),
+              ),
+            ],
           ],
         ),
       ),

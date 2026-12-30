@@ -1,12 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/country_code_mapper.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../../booking/domain/entities/booking_session.dart';
+
+class _AdditionalGuestInput {
+  _AdditionalGuestInput({required this.isChild});
+
+  final bool isChild;
+  final firstName = TextEditingController();
+  final lastName = TextEditingController();
+  final age = TextEditingController();
+
+  void dispose() {
+    firstName.dispose();
+    lastName.dispose();
+    age.dispose();
+  }
+}
 
 class HotelGuestDetailsScreen extends StatefulWidget {
   const HotelGuestDetailsScreen({super.key});
@@ -22,8 +39,10 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
   final _lastName = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
+  final _country = TextEditingController();
   final _emergency = TextEditingController();
   final _session = getIt<BookingSession>();
+  late final List<_AdditionalGuestInput> _additionalGuestInputs;
   List<Map<String, dynamic>> _savedGuests = [];
   String _title = 'Mr';
   bool _loadingGuests = true;
@@ -31,6 +50,14 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    final criteria = _session.hotelSearchCriteria;
+    final additionalCount = ((criteria?.guests ?? 1) - 1).clamp(0, 20).toInt();
+    _additionalGuestInputs = List.generate(
+      additionalCount,
+      (index) => _AdditionalGuestInput(
+        isChild: index + 1 >= (criteria?.adults ?? 1),
+      ),
+    );
     _loadSavedGuests();
   }
 
@@ -40,7 +67,11 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
     _lastName.dispose();
     _email.dispose();
     _phone.dispose();
+    _country.dispose();
     _emergency.dispose();
+    for (final guest in _additionalGuestInputs) {
+      guest.dispose();
+    }
     super.dispose();
   }
 
@@ -89,6 +120,10 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
       _lastName.text = guest['lastName']?.toString() ?? '';
       _email.text = guest['email']?.toString() ?? '';
       _phone.text = guest['phone']?.toString() ?? '';
+      final country = guest['country'] ??
+          guest['countryOfResidence'] ??
+          guest['nationality'];
+      _country.text = CountryCodeMapper.toIsoCode(country?.toString()) ?? '';
     });
   }
 
@@ -176,6 +211,22 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
     return null;
   }
 
+  String? _countryValidator(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Enter country of residence';
+    }
+    return CountryCodeMapper.toIsoCode(value) == null
+        ? 'Enter a valid 2-letter country code, such as GB'
+        : null;
+  }
+
+  String? _ageValidator(String? value) {
+    final age = int.tryParse(value?.trim() ?? '');
+    return age == null || age < 0 || age > 17
+        ? 'Enter a valid age from 0 to 17'
+        : null;
+  }
+
   void _continue() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     _session.hotelLeadGuest = {
@@ -184,11 +235,21 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
       'lastName': _lastName.text.trim(),
       'email': _email.text.trim(),
       'phone': _phone.text.trim(),
+      'country': CountryCodeMapper.toIsoCode(_country.text)!,
     };
+    _session.hotelAdditionalGuests = _additionalGuestInputs
+        .map(
+          (guest) => <String, dynamic>{
+            'firstName': guest.firstName.text.trim(),
+            'lastName': guest.lastName.text.trim(),
+            if (guest.isChild) 'age': int.parse(guest.age.text.trim()),
+          },
+        )
+        .toList(growable: false);
     _session.contactEmail = _email.text.trim();
     _session.contactPhone = _phone.text.trim();
     _session.hotelEmergencyContact = _emergency.text.trim();
-    context.push('/hotels/checkout/payment');
+    context.push('/hotels/checkout/availability');
   }
 
   @override
@@ -308,8 +369,62 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
                         : null;
                   },
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _country,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[a-zA-Z]')),
+                    LengthLimitingTextInputFormatter(2),
+                    TextInputFormatter.withFunction(
+                      (oldValue, newValue) => newValue.copyWith(
+                        text: newValue.text.toUpperCase(),
+                        selection: newValue.selection,
+                      ),
+                    ),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Country of residence',
+                    hintText: 'GB',
+                  ),
+                  validator: _countryValidator,
+                ),
               ],
             ),
+            for (var index = 0; index < _additionalGuestInputs.length; index++)
+              _section(
+                title:
+                    'Guest ${index + 2} — ${_additionalGuestInputs[index].isChild ? 'Child' : 'Additional guest'}',
+                children: [
+                  TextFormField(
+                    controller: _additionalGuestInputs[index].firstName,
+                    decoration: const InputDecoration(labelText: 'First name'),
+                    validator: (value) => _required(value, 'first name'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _additionalGuestInputs[index].lastName,
+                    decoration: const InputDecoration(labelText: 'Last name'),
+                    validator: (value) => _required(value, 'last name'),
+                  ),
+                  if (_additionalGuestInputs[index].isChild) ...[
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _additionalGuestInputs[index].age,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(2),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Age',
+                        hintText: '0–17',
+                      ),
+                      validator: _ageValidator,
+                    ),
+                  ],
+                ],
+              ),
             const SizedBox(height: 16),
             _section(
               title: 'Emergency contact',
@@ -345,7 +460,10 @@ class _HotelGuestDetailsScreenState extends State<HotelGuestDetailsScreen> {
                 ],
               ),
             const SizedBox(height: 24),
-            PrimaryButton(label: 'Continue to payment', onPressed: _continue),
+            PrimaryButton(
+              label: 'Check room availability',
+              onPressed: _continue,
+            ),
           ],
         ),
       ),

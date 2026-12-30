@@ -29,9 +29,9 @@ class AuthRepositoryImpl implements AuthRepository {
   static const _keyUser = 'current_user';
 
   @override
-  Future<LoginResult> login(String username, String password) async {
-    final attempt = await _remoteDatasource.login(
-      LoginRequest(username: username, password: password),
+  Future<UserEntity> login(String email, String password) async {
+    final response = await _remoteDatasource.login(
+      LoginRequest(email: email, password: password),
     );
     if (attempt.requiresMfa) {
       return LoginMfaRequired(attempt.challenge!);

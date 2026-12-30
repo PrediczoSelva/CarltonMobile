@@ -41,6 +41,7 @@ class _HotelRoomSelectionScreenState extends State<HotelRoomSelectionScreen> {
     super.initState();
     _repository = getIt<HotelRepository>();
     _bookingSession = getIt<BookingSession>();
+    _roomQuantity = widget.criteria.rooms.clamp(1, 8).toInt();
     _loadOffers();
   }
 
@@ -71,17 +72,12 @@ class _HotelRoomSelectionScreenState extends State<HotelRoomSelectionScreen> {
     }
   }
 
-  double get _subtotal {
-    if (_selectedOffer == null) return 0.0;
-    return (_selectedOffer!.price + _selectedOffer!.taxes) * _roomQuantity;
-  }
-
   double get _taxes {
     if (_selectedOffer == null) return 0.0;
     return _selectedOffer!.taxes * _roomQuantity;
   }
 
-  double get _total => _subtotal;
+  double get _total => (_selectedOffer?.price ?? 0) * _roomQuantity;
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +171,7 @@ class _HotelRoomSelectionScreenState extends State<HotelRoomSelectionScreen> {
               onSelect: () {
                 setState(() {
                   _selectedOffer = offer;
-                  _roomQuantity = 1;
+                  _roomQuantity = widget.criteria.rooms.clamp(1, 8).toInt();
                 });
               },
             ),
@@ -289,13 +285,15 @@ class _HotelRoomSelectionScreenState extends State<HotelRoomSelectionScreen> {
             const Divider(),
             const SizedBox(height: 8),
             _SummaryRow(
-              label: 'Room price',
-              value: '£${_selectedOffer!.price.toStringAsFixed(0)}',
+              label: 'Room price (stay)',
+              value:
+                  '£${(_selectedOffer!.price - _selectedOffer!.taxes).clamp(0, _selectedOffer!.price).toStringAsFixed(2)}',
             ),
-            _SummaryRow(
-              label: 'Taxes & fees',
-              value: '£${_taxes.toStringAsFixed(0)}',
-            ),
+            if (_taxes > 0)
+              _SummaryRow(
+                label: 'Taxes & fees (included)',
+                value: '£${_taxes.toStringAsFixed(2)}',
+              ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -325,6 +323,13 @@ class _HotelRoomSelectionScreenState extends State<HotelRoomSelectionScreen> {
     _bookingSession.hotelSearchCriteria = widget.criteria;
     _bookingSession.selectedHotelOffer = _selectedOffer;
     _bookingSession.hotelRoomQuantity = _roomQuantity;
+    _bookingSession.hotelDraftBookingId = null;
+    _bookingSession.hotelBookingConfirmation = null;
+    _bookingSession.hotelBookingReference = null;
+    _bookingSession.hotelPaymentLast4 = null;
+    _bookingSession.hotelPaymentIntentId = null;
+    _bookingSession.hotelPaidAmount = null;
+    _bookingSession.hotelAdditionalGuests = [];
 
     context.push('/hotels/checkout/guest');
   }
@@ -343,7 +348,7 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = offer.price + offer.taxes;
+    final total = offer.price;
     final image = offer.images.isNotEmpty ? offer.images.first : null;
 
     return Container(
@@ -405,7 +410,7 @@ class _RoomCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '£${total.toStringAsFixed(0)} total',
+                        '£${total.toStringAsFixed(2)} stay total',
                         style: AppTextStyles.price.copyWith(
                           color: isSelected ? AppColors.primary : null,
                           fontWeight: FontWeight.w600,

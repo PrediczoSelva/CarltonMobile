@@ -1,30 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
-import '../../../../core/di/injection.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
-import '../../../booking/domain/entities/booking_session.dart';
-import '../../domain/entities/car_search_criteria.dart';
-import '../../domain/entities/car_vehicle.dart';
+import '../../domain/entities/car_hire_booking.dart';
 
 class CarConfirmationScreen extends StatefulWidget {
   const CarConfirmationScreen({
     super.key,
-    this.car,
-    this.criteria,
-    this.total,
-    this.extras = const [],
-    this.guest = const {},
+    required this.booking,
     this.last4,
   });
 
-  final CarVehicle? car;
-  final CarSearchCriteria? criteria;
-  final double? total;
-  final List<String> extras;
-  final Map<String, String> guest;
+  final Map<String, dynamic> booking;
   final String? last4;
 
   @override
@@ -34,6 +24,7 @@ class CarConfirmationScreen extends StatefulWidget {
 class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
   late final String _reference;
   late final bool _isCrypto;
+  late final CarHireBooking _booking;
 
   @override
   void initState() {
@@ -65,6 +56,7 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
       paymentLast4: widget.last4,
       bookingDate: DateTime.now(),
     );
+    _booking = CarHireBooking.fromJson(widget.booking);
   }
 
   String get _paymentMethodText {
@@ -74,52 +66,81 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final car = widget.car;
-    final criteria = widget.criteria;
-    final days = criteria?.rentalDays ?? 1;
+    if (_booking.reference.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Confirmation unavailable')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48),
+                const SizedBox(height: 12),
+                Text(
+                  'The booking service did not return a confirmation reference.',
+                  style: AppTextStyles.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                PrimaryButton(
+                  label: 'Back to home',
+                  onPressed: () => context.go('/home'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final confirmed = _booking.status.toLowerCase() == 'confirmed';
+    final amount = _booking.currency.toUpperCase() == 'GBP'
+        ? '£${_booking.total.toStringAsFixed(2)}'
+        : '${_booking.currency} ${_booking.total.toStringAsFixed(2)}';
+    final dates = _booking.pickupDate != null && _booking.returnDate != null
+        ? '${DateFormat('d MMM yyyy').format(_booking.pickupDate!)} - '
+            '${DateFormat('d MMM yyyy').format(_booking.returnDate!)}'
+        : 'Dates unavailable';
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Booking confirmed')),
+      appBar: AppBar(
+          title: Text(confirmed ? 'Booking confirmed' : 'Booking received')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
         children: [
-          const Center(
+          Center(
             child: CircleAvatar(
               radius: 38,
-              backgroundColor: AppColors.success,
-              child: Icon(Icons.check, color: Colors.white, size: 48),
+              backgroundColor: confirmed ? AppColors.success : AppColors.info,
+              child: Icon(
+                confirmed ? Icons.check : Icons.hourglass_top,
+                color: Colors.white,
+                size: 44,
+              ),
             ),
           ),
           const SizedBox(height: 18),
-          Center(child: Text('Your car is reserved!', style: AppTextStyles.h2)),
+          Center(
+            child: Text(
+              confirmed ? 'Your car is reserved!' : 'Payment received',
+              style: AppTextStyles.h2,
+              textAlign: TextAlign.center,
+            ),
+          ),
           const SizedBox(height: 8),
           Center(
             child: Text(
-              'A confirmation has been prepared for your rental.',
+              _booking.supplierBookingMessage ??
+                  (confirmed
+                      ? 'Your booking has been saved.'
+                      : 'Your reservation is awaiting confirmation from the rental company.'),
               style: AppTextStyles.bodyMedium
                   .copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
             ),
           ),
           const SizedBox(height: 22),
-          Card(
-            color: AppColors.info.withOpacity(0.08),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  const Icon(Icons.email_outlined, color: AppColors.info),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Your booking details will be sent to ${widget.guest['email'] ?? 'your email address'}.',
-                      style: AppTextStyles.bodyMedium,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
           _section('Booking details', [
             _row('Reference', _reference),
             if (car != null) _row('Vehicle', car.name),
@@ -134,6 +155,32 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           _section('Payment', [
             _row('Payment method', _paymentMethodText),
             _row('Total paid', '£${(widget.total ?? 0).toStringAsFixed(2)}'),
+            _row('Reference', _booking.reference),
+            _row('Status', _booking.status),
+            _row('Vehicle', _booking.vehicleName),
+            if (_booking.companyName.isNotEmpty)
+              _row('Rental company', _booking.companyName),
+            if (_booking.pickupLocation.isNotEmpty)
+              _row('Pick-up location', _booking.pickupLocation),
+            if (_booking.dropoffLocation.isNotEmpty)
+              _row('Drop-off location', _booking.dropoffLocation),
+            _row('Duration', '${_booking.rentalDays} day(s)'),
+            _row('Rental dates', dates),
+            if (_booking.extras.isNotEmpty)
+              _row('Extras', _booking.extras.join(', ')),
+            if (_booking.confirmationNumber?.isNotEmpty == true)
+              _row('Supplier confirmation', _booking.confirmationNumber!),
+            if (_booking.pnrReference?.isNotEmpty == true)
+              _row('Supplier reference', _booking.pnrReference!),
+          ]),
+          const SizedBox(height: 16),
+          _section('Payment', [
+            _row(
+              'Payment method',
+              widget.last4 == null ? 'Card' : 'Card ending in ${widget.last4}',
+            ),
+            _row('Payment status', _booking.paymentStatus),
+            _row('Total paid', amount),
           ]),
           const SizedBox(height: 24),
           PrimaryButton(
@@ -170,10 +217,12 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           Expanded(child: Text(label, style: AppTextStyles.bodySmall)),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(value,
-                style: AppTextStyles.bodyMedium
-                    .copyWith(fontWeight: FontWeight.w600),
-                textAlign: TextAlign.right),
+            child: Text(
+              value,
+              style: AppTextStyles.bodyMedium
+                  .copyWith(fontWeight: FontWeight.w600),
+              textAlign: TextAlign.right,
+            ),
           ),
         ],
       ),

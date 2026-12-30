@@ -13,12 +13,14 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/app_text_styles.dart';
 import 'core/theme/theme_notifier.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/booking/data/services/local_booking_service.dart';
 import 'l10n/app_localizations.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
+  await LocalBookingService.init();
   await setupDependencyInjection();
 
   try {

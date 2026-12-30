@@ -10,6 +10,10 @@ class AppConstants {
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:5193/api',
   );
+  static const String appCode = String.fromEnvironment(
+    'APP_CODE',
+    defaultValue: 'CLFLIGHT',
+  );
 
   static const String stripePublishableKey = String.fromEnvironment(
     'STRIPE_PUBLISHABLE_KEY',
@@ -23,8 +27,9 @@ class AppConstants {
 
   // Weather - Open-Meteo. Free, no API key required for non-commercial use.
   // Attribution to Open-Meteo.com is required by its CC BY 4.0 licence.
-  static const String openMeteoBaseUrl =
-      String.fromEnvironment('OPEN_METEO_URL', defaultValue: 'https://api.open-meteo.com/v1');
+  static const String openMeteoBaseUrl = String.fromEnvironment(
+      'OPEN_METEO_URL',
+      defaultValue: 'https://api.open-meteo.com/v1');
 
   static const String openMeteoGeocodingBaseUrl = String.fromEnvironment(
     'OPEN_METEO_GEOCODING_URL',
@@ -38,14 +43,17 @@ class AppConstants {
   // Hive box names
   static const String boxRecentSearches = 'recent_searches';
   static const String boxUserPrefs = 'user_prefs';
+  static const String boxLocalBookings = 'local_bookings';
 
   // Timeouts
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 60);
 
   // Payment endpoints
-  static const String paymentCreateFlightIntent = '/payment/create-flight-payment-intent';
-  static const String paymentStripePublishableKey = '/payment/stripe-publishable-key';
+  static const String paymentCreateFlightIntent =
+      '/payment/create-flight-payment-intent';
+  static const String paymentStripePublishableKey =
+      '/payment/stripe-publishable-key';
 
   // E-ticket endpoints
   static const String eTicketStatus = '/bookings/{id}/e-ticket-status';
