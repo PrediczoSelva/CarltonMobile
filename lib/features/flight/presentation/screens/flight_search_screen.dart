@@ -270,6 +270,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
   }
 
   void _configureMultiCityLeg(_MultiCityLeg leg) {
+    leg.to.addListener(_syncMultiCityDepartures);
     leg.fromFocusNode.addListener(() {
       if (leg.fromFocusNode.hasFocus) {
         _updateMultiCitySuggestions(leg, isFromField: true);
@@ -284,6 +285,45 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         setState(() => leg.showToSuggestions = false);
       }
     });
+  }
+
+  void _syncMultiCityDepartures() {
+    var autoFillStateChanged = false;
+    for (var index = 0; index < _multiCityLegs.length; index++) {
+      final leg = _multiCityLegs[index];
+      if (index == 0) {
+        if (leg.isFromAutoFilled) {
+          leg.isFromAutoFilled = false;
+          autoFillStateChanged = true;
+        }
+        continue;
+      }
+
+      final departure = _multiCityLegs[index - 1].to.text.trim();
+      if (departure.isEmpty) {
+        if (leg.isFromAutoFilled) {
+          leg.from.clear();
+          leg.isFromAutoFilled = false;
+          autoFillStateChanged = true;
+        }
+        continue;
+      }
+
+      if (leg.from.text != departure) {
+        leg.from
+          ..text = departure
+          ..selection = TextSelection.collapsed(offset: departure.length);
+      }
+
+      if (!leg.isFromAutoFilled) {
+        leg.isFromAutoFilled = true;
+        autoFillStateChanged = true;
+      }
+    }
+
+    if (autoFillStateChanged && mounted) {
+      setState(() {});
+    }
   }
 
   void _updateMultiCitySuggestions(
@@ -349,6 +389,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         TextField(
           controller: controller,
           focusNode: focusNode,
+          readOnly: isFromField && leg.isFromAutoFilled,
           textInputAction:
               isFromField ? TextInputAction.next : TextInputAction.done,
           decoration: InputDecoration(
@@ -358,12 +399,17 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                   ? Icons.flight_takeoff_outlined
                   : Icons.flight_land_outlined,
             ),
-            suffixIcon: const Icon(Icons.arrow_drop_down),
+            suffixIcon: isFromField && leg.isFromAutoFilled
+                ? const Icon(Icons.lock_outline)
+                : const Icon(Icons.arrow_drop_down),
           ),
           onChanged: (_) =>
               _updateMultiCitySuggestions(leg, isFromField: isFromField),
-          onTap: () =>
-              _updateMultiCitySuggestions(leg, isFromField: isFromField),
+          onTap: () {
+            if (!isFromField || !leg.isFromAutoFilled) {
+              _updateMultiCitySuggestions(leg, isFromField: isFromField);
+            }
+          },
         ),
         if (showSuggestions)
           Container(
@@ -735,10 +781,13 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton.icon(
-                      onPressed: () => setState(() {
-                        final removed = _multiCityLegs.removeAt(index);
-                        removed.dispose();
-                      }),
+                      onPressed: () {
+                        setState(() {
+                          final removed = _multiCityLegs.removeAt(index);
+                          removed.dispose();
+                        });
+                        _syncMultiCityDepartures();
+                      },
                       icon: const Icon(Icons.remove_circle_outline),
                       label: const Text('Remove flight'),
                     ),
@@ -750,9 +799,13 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
         if (_multiCityLegs.length < 6)
           OutlinedButton.icon(
             onPressed: () {
-              final leg = _MultiCityLeg(from: _multiCityLegs.last.to.text);
+              final leg = _MultiCityLeg(
+                from: _multiCityLegs.last.to.text.trim(),
+                isFromAutoFilled: _multiCityLegs.last.to.text.trim().isNotEmpty,
+              );
               _configureMultiCityLeg(leg);
               setState(() => _multiCityLegs.add(leg));
+              _syncMultiCityDepartures();
             },
             icon: const Icon(Icons.add),
             label: const Text('Add another flight'),
@@ -1876,7 +1929,8 @@ class _NewTravellerController {
 }
 
 class _MultiCityLeg {
-  _MultiCityLeg({String from = ''}) : from = TextEditingController(text: from);
+  _MultiCityLeg({String from = '', this.isFromAutoFilled = false})
+      : from = TextEditingController(text: from);
 
   final TextEditingController from;
   final TextEditingController to = TextEditingController();
@@ -1886,6 +1940,7 @@ class _MultiCityLeg {
   List<String> toSuggestions = const [];
   bool showFromSuggestions = false;
   bool showToSuggestions = false;
+  bool isFromAutoFilled;
   DateTime? date;
 
   void dispose() {
