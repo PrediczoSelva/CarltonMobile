@@ -453,7 +453,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get select => 'Select';
 
   @override
-  String get skipForNow => 'Skip for now';
+   String get skipForNow => 'Continue as a Guest';
 
   @override
   String get createAccount => 'Create account';
