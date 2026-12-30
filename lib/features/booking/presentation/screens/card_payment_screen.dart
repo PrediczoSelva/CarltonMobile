@@ -200,7 +200,8 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       final isAtlas = source.contains('atlas');
       final isAmadeus = source.contains('amadeus');
       final isTravelport = source.contains('travelport');
-      final isProviderFlight = isAtlas || isAmadeus || isTravelport;
+      final isSplit = source.contains('split');
+      final isProviderFlight = isAtlas || isAmadeus || isTravelport || isSplit;
 
       final bookingKey = flight.bookingKey?.trim().isEmpty == false
           ? flight.bookingKey!.trim()
@@ -208,9 +209,23 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
               ? flight.providerOfferId!.trim()
               : null;
 
-      if (isProviderFlight && bookingKey == null) {
+      if (isProviderFlight && !isSplit && bookingKey == null) {
         throw Exception(
             'This flight is missing booking details. Please go back and search again.');
+      }
+
+      if (isSplit && session.bookingId == null) {
+        final bookingRepository = getIt<BookingRepository>();
+        final hold = await bookingRepository.createSplitBooking(
+          flight: flight,
+          passengers: session.passengers,
+          contactEmail: session.contactEmail ?? '',
+          contactPhone: session.contactPhone ?? '',
+          contactCountryCode: session.contactCountry ?? '',
+          bookingClass: 'Economy',
+          customerTotal: amount,
+        );
+        _storeBooking(session, hold);
       }
 
       if (isAmadeus && session.bookingId == null) {
