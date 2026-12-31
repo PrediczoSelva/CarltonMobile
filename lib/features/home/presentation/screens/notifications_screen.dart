@@ -95,9 +95,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(AppLocalizations.of(context)!.notifications)),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary))
           : _notifications.isEmpty
-              ? Center(child: Text(AppLocalizations.of(context)!.noNotifications))
+              ? Center(
+                  child: Text(AppLocalizations.of(context)!.noNotifications))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: _notifications.length,
@@ -110,7 +112,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       subtitle: notification.change.reason.isNotEmpty
                           ? notification.change.reason
                           : 'Your flight schedule has been changed by the airline.',
-                      time: DateFormat('dd MMM, HH:mm').format(notification.change.createdAt),
+                      time: DateFormat('dd MMM, HH:mm')
+                          .format(notification.change.createdAt),
                       onTap: () {
                         if (notification.booking != null) {
                           context.push(AppRoutes.scheduleChange,
@@ -155,11 +158,11 @@ class _NotificationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: unread ? AppColors.warning.withOpacity(0.05) : null,
+      color: unread ? AppColors.warning.withValues(alpha: 0.05) : null,
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(
-          backgroundColor: iconColor.withOpacity(0.12),
+          backgroundColor: iconColor.withValues(alpha: 0.12),
           child: Icon(icon, color: iconColor),
         ),
         title: Row(
@@ -178,7 +181,8 @@ class _NotificationTile extends StatelessWidget {
         ),
         subtitle: Text(subtitle, style: AppTextStyles.bodySmall),
         trailing: Text(time,
-            style: AppTextStyles.bodySmall.copyWith(color: AppColors.textSecondary)),
+            style: AppTextStyles.bodySmall
+                .copyWith(color: AppColors.textSecondary)),
       ),
     );
   }
