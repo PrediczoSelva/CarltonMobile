@@ -657,7 +657,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
             decoration: InputDecoration(
               labelText: l10n.location,
               hintText: 'e.g. London (LHR)',
-              prefixIcon: Icon(Icons.place_outlined),
+              prefixIcon: const Icon(Icons.place_outlined),
             ),
           ),
           const SizedBox(height: 12),
@@ -667,7 +667,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
             child: InputDecorator(
               decoration: InputDecoration(
                 labelText: l10n.date,
-                prefixIcon: Icon(Icons.calendar_today_outlined),
+                prefixIcon: const Icon(Icons.calendar_today_outlined),
               ),
               child: Text(
                 _weatherDate == null
@@ -948,9 +948,9 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
           bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
         child: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: SingleChildScrollView(
@@ -980,7 +980,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                 Text('Relationship', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.relationship.text.isEmpty
+                  initialValue: controller.relationship.text.isEmpty
                       ? null
                       : controller.relationship.text,
                   decoration: const InputDecoration(
@@ -1009,7 +1009,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                 Text('Passenger Type', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.passengerType.text.isEmpty
+                  initialValue: controller.passengerType.text.isEmpty
                       ? null
                       : controller.passengerType.text,
                   decoration: const InputDecoration(
@@ -1306,6 +1306,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
 
       if (isExpiryDate) {
         if (picked.isBefore(DateTime.now())) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Expiry date must be a future date'),
@@ -1319,6 +1320,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
             _session.searchCriteria?.departureDate ?? DateTime.now();
         final age = travelDate.difference(picked).inDays ~/ 365;
         if (passengerType == Passenger.infantType && age >= 2) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1328,6 +1330,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
           );
         } else if (passengerType == Passenger.childType &&
             (age < 2 || age > 17)) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1664,7 +1667,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                           ),
                           const SizedBox(height: 24),
                           DropdownButtonFormField<String>(
-                            value: _cabinClass,
+                            initialValue: _cabinClass,
                             decoration: const InputDecoration(
                               labelText: 'Cabin Class',
                               suffixIcon: Icon(Icons.arrow_drop_down),
@@ -1709,8 +1712,7 @@ class _WeatherForecastResult extends StatelessWidget {
 
   final WeatherForecast forecast;
 
-  String _formatDate(DateTime date) =>
-      '${date.day}/${date.month}/${date.year}';
+  String _formatDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -1853,7 +1855,8 @@ class _WeatherForecastResult extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text('${hour.chanceOfRain}%', style: AppTextStyles.caption),
+                      Text('${hour.chanceOfRain}%',
+                          style: AppTextStyles.caption),
                     ],
                   ),
                 );
