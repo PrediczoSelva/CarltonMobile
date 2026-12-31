@@ -191,9 +191,9 @@ class _HotelSearchTabState extends State<HotelSearchTab> {
           bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
         ),
         child: Container(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: AppColors.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
           child: SingleChildScrollView(
@@ -223,7 +223,7 @@ class _HotelSearchTabState extends State<HotelSearchTab> {
                 Text('Relationship', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.relationship.text.isEmpty
+                  initialValue: controller.relationship.text.isEmpty
                       ? null
                       : controller.relationship.text,
                   decoration: const InputDecoration(
@@ -252,7 +252,7 @@ class _HotelSearchTabState extends State<HotelSearchTab> {
                 Text('Passenger Type', style: AppTextStyles.bodyLarge),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
-                  value: controller.passengerType.text.isEmpty
+                  initialValue: controller.passengerType.text.isEmpty
                       ? null
                       : controller.passengerType.text,
                   decoration: const InputDecoration(
@@ -406,7 +406,8 @@ class _HotelSearchTabState extends State<HotelSearchTab> {
                           if (dob == null || dob.isAfter(DateTime.now())) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Please enter a valid date of birth'),
+                                content:
+                                    Text('Please enter a valid date of birth'),
                               ),
                             );
                             return;
@@ -507,6 +508,7 @@ class _HotelSearchTabState extends State<HotelSearchTab> {
 
       if (isExpiryDate) {
         if (picked.isBefore(DateTime.now())) {
+          // ignore: use_build_context_synchronously
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Expiry date must be a future date'),
