@@ -644,9 +644,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
         setState(() {
         });
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        final message = error.toString().replaceFirst('Exception: ', '');
         setState(() {
         });
       }
