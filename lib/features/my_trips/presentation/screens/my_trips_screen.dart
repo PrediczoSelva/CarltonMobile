@@ -1084,7 +1084,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon,
-                size: 56, color: AppColors.textSecondary.withOpacity(0.6)),
+                size: 56,
+                color: AppColors.textSecondary.withValues(alpha: 0.6)),
             const SizedBox(height: 16),
             Text(
               'No $status $label bookings',
@@ -1120,7 +1121,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(0.06),
+              color: AppColors.primary.withValues(alpha: 0.06),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
@@ -1181,7 +1182,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
             Icon(
               Icons.airplane_ticket_outlined,
               size: 56,
-              color: AppColors.textSecondary.withOpacity(0.6),
+              color: AppColors.textSecondary.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 16),
             Text(
@@ -1231,15 +1232,15 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                 color: isSelected
                     ? AppColors.accentDark
                     : (isHovered
-                        ? AppColors.primary.withOpacity(0.35)
+                        ? AppColors.primary.withValues(alpha: 0.35)
                         : AppColors.border),
                 width: isSelected ? 1.7 : 1.15,
               ),
               boxShadow: [
                 BoxShadow(
                   color: isSelected
-                      ? AppColors.primary.withOpacity(0.12)
-                      : AppColors.primary.withOpacity(0.06),
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : AppColors.primary.withValues(alpha: 0.06),
                   blurRadius: isSelected ? 20 : 14,
                   offset: const Offset(0, 8),
                 ),
@@ -1251,8 +1252,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
               child: InkWell(
                 onTap: () => setState(() => _selectedBookingId = booking.id),
                 borderRadius: BorderRadius.circular(24),
-                splashColor: AppColors.accent.withOpacity(0.14),
-                highlightColor: AppColors.primary.withOpacity(0.04),
+                splashColor: AppColors.accent.withValues(alpha: 0.14),
+                highlightColor: AppColors.primary.withValues(alpha: 0.04),
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
@@ -1469,7 +1470,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primary,
                               backgroundColor:
-                                  AppColors.primary.withOpacity(0.06),
+                                  AppColors.primary.withValues(alpha: 0.06),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 8,
@@ -1477,7 +1478,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                                 side: BorderSide(
-                                  color: AppColors.primary.withOpacity(0.14),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.14),
                                 ),
                               ),
                             ),
@@ -1501,7 +1503,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.error,
                                 backgroundColor:
-                                    AppColors.error.withOpacity(0.08),
+                                    AppColors.error.withValues(alpha: 0.08),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 12,
                                   vertical: 8,
@@ -1509,7 +1511,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
                                   side: BorderSide(
-                                    color: AppColors.error.withOpacity(0.2),
+                                    color:
+                                        AppColors.error.withValues(alpha: 0.2),
                                   ),
                                 ),
                               ),
@@ -1548,7 +1551,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primary,
                               backgroundColor:
-                                  AppColors.primary.withOpacity(0.06),
+                                  AppColors.primary.withValues(alpha: 0.06),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 8,
@@ -1556,7 +1559,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                                 side: BorderSide(
-                                  color: AppColors.primary.withOpacity(0.14),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.14),
                                 ),
                               ),
                             ),
@@ -1582,7 +1586,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.accent,
                               backgroundColor:
-                                  AppColors.accent.withOpacity(0.12),
+                                  AppColors.accent.withValues(alpha: 0.12),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 8,
@@ -1590,7 +1594,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                                 side: BorderSide(
-                                  color: AppColors.accent.withOpacity(0.3),
+                                  color:
+                                      AppColors.accent.withValues(alpha: 0.3),
                                 ),
                               ),
                             ),
@@ -1617,10 +1622,10 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.warning.withOpacity(0.1),
+                            color: AppColors.warning.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: AppColors.warning.withOpacity(0.3),
+                              color: AppColors.warning.withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
@@ -1692,7 +1697,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                             style: TextButton.styleFrom(
                               foregroundColor: AppColors.primary,
                               backgroundColor:
-                                  AppColors.primary.withOpacity(0.06),
+                                  AppColors.primary.withValues(alpha: 0.06),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 14,
                                 vertical: 10,
@@ -1700,7 +1705,8 @@ class _MyTripsScreenState extends State<MyTripsScreen>
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                                 side: BorderSide(
-                                  color: AppColors.primary.withOpacity(0.14),
+                                  color:
+                                      AppColors.primary.withValues(alpha: 0.14),
                                 ),
                               ),
                             ),
@@ -1752,17 +1758,17 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: isCancelled
-            ? AppColors.error.withOpacity(0.12)
+            ? AppColors.error.withValues(alpha: 0.12)
             : isConfirmed
-                ? AppColors.success.withOpacity(0.12)
-                : AppColors.warning.withOpacity(0.2),
+                ? AppColors.success.withValues(alpha: 0.12)
+                : AppColors.warning.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
           color: isCancelled
-              ? AppColors.error.withOpacity(0.32)
+              ? AppColors.error.withValues(alpha: 0.32)
               : isConfirmed
-                  ? AppColors.success.withOpacity(0.32)
-                  : AppColors.warning.withOpacity(0.45),
+                  ? AppColors.success.withValues(alpha: 0.32)
+                  : AppColors.warning.withValues(alpha: 0.45),
         ),
       ),
       child: Row(
@@ -1993,7 +1999,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
       origin: booking.flight.origin,
       destination: booking.flight.destination,
       departureDate: booking.flight.departureTime,
-      passengers: booking.passengers.length > 0 ? booking.passengers.length : 1,
+      passengers: booking.passengers.isNotEmpty ? booking.passengers.length : 1,
       tripType: 'one-way',
     );
 
@@ -2023,7 +2029,7 @@ class _MyTripsScreenState extends State<MyTripsScreen>
   }
 
   void _viewScheduleChange(Booking booking) {
-    context.push('${AppRoutes.scheduleChange}', extra: booking);
+    context.push(AppRoutes.scheduleChange, extra: booking);
   }
 
   void _showChangeFlightSheet(BuildContext context, Booking booking) {
@@ -2145,17 +2151,17 @@ class _BookingDetailsSheet extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: isCancelled
-                        ? AppColors.error.withOpacity(0.12)
+                        ? AppColors.error.withValues(alpha: 0.12)
                         : isConfirmed
-                            ? AppColors.success.withOpacity(0.12)
-                            : AppColors.warning.withOpacity(0.2),
+                            ? AppColors.success.withValues(alpha: 0.12)
+                            : AppColors.warning.withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: isCancelled
-                          ? AppColors.error.withOpacity(0.32)
+                          ? AppColors.error.withValues(alpha: 0.32)
                           : isConfirmed
-                              ? AppColors.success.withOpacity(0.32)
-                              : AppColors.warning.withOpacity(0.45),
+                              ? AppColors.success.withValues(alpha: 0.32)
+                              : AppColors.warning.withValues(alpha: 0.45),
                     ),
                   ),
                   child: Text(
