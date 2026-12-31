@@ -49,7 +49,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
 
   List<Map<String, dynamic>> _savedTravellers = [];
   Map<String, dynamic>? _loggedInTraveller;
-  final List<String?> _travellerSelections = ['-1'];
+  final List<String?> _travellerSelections = ['-1', null];
   bool _travellersExpanded = false;
 
   late final ApiClient _apiClient;
@@ -549,9 +549,7 @@ class _CruiseSearchTabState extends State<CruiseSearchTab> {
   Future<void> _search() async {
     setState(() => _loading = true);
     try {
-      final guests = _travellerSelections
-          .map((id) => id != null ? 1 : 0)
-          .reduce((a, b) => a + b);
+      final guests = _travellerSelections.length;
       final criteria = CruiseSearchCriteria(
         destination: _destination.trim(),
         departurePort: _departurePortController.text.trim(),
