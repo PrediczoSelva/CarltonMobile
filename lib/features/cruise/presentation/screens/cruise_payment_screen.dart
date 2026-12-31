@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart' hide Card;
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/di/injection.dart';
@@ -146,45 +147,114 @@ class _CruisePaymentScreenState extends State<CruisePaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cruise = _session.cruise;
+    final cabin = _session.cabin;
+    final guests = _session.guests;
+    final cabinSubtotal = (cabin?.pricePerPerson ?? 0) * guests;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Payment')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            Text('Review your cruise', style: AppTextStyles.h3),
+            const SizedBox(height: 16),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Cruise Order Summary', style: AppTextStyles.h4),
+                    const Divider(height: 24),
+                    _summaryRow(
+                      'Cruise',
+                      cruise?.title ?? 'Cruise',
+                    ),
+                    if (cruise?.cruiseLine.isNotEmpty == true)
+                      _summaryRow('Cruise line', cruise!.cruiseLine),
+                    if (cruise?.shipName.isNotEmpty == true)
+                      _summaryRow('Ship', cruise!.shipName),
+                    _summaryRow('Sailing date', _formattedSailingDate()),
+                    if (cruise?.departurePort.isNotEmpty == true)
+                      _summaryRow('Departure port', cruise!.departurePort),
+                    _summaryRow(
+                      'Cabin',
+                      cabin == null
+                          ? 'Not selected'
+                          : '${cabin.name} (${cabin.categoryCode})',
+                    ),
+                    _summaryRow('Guests', '$guests'),
+                    _summaryRow(
+                      'Lead guest',
+                      '${_session.guestDetails.leadFirstName} '
+                              '${_session.guestDetails.leadLastName}'
+                          .trim(),
+                    ),
+                    const Divider(height: 24),
+                    _summaryRow(
+                      'Cabin subtotal ($guests guests)',
+                      '£${cabinSubtotal.toStringAsFixed(2)}',
+                    ),
+                    for (final addon in _session.selectedAddons)
+                      _summaryRow(
+                        '${addon.title} ($guests guests)',
+                        '£${(addon.pricePerPerson * guests).toStringAsFixed(2)}',
+                      ),
+                    const Divider(height: 24),
+                    _summaryRow(
+                      'Total',
+                      '£${_session.totalPrice.toStringAsFixed(2)}',
+                      isTotal: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             Text('Choose payment method', style: AppTextStyles.h3),
             const SizedBox(height: 8),
             Text(
-              '${_session.cruise?.title ?? 'Cruise'} · ${_session.guests} guest(s)',
+              'Select how you would like to pay.',
               style: AppTextStyles.bodyMedium,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Total: £${_session.totalPrice.toStringAsFixed(2)}',
-              style: AppTextStyles.price,
-            ),
             const SizedBox(height: 20),
-            RadioGroup<String>(
-              groupValue: _method,
-              onChanged: (selected) {
-                if (_busy || selected == null) return;
-                setState(() {
-                  _method = selected;
-                  _error = null;
-                  _waitingFor = null;
-                });
-              },
-              child: Column(
-                children: [
-                  _methodTile('stripe', 'Card', Icons.credit_card),
-                  _methodTile('paypal', 'PayPal', Icons.account_balance_wallet),
-                  _methodTile('barclaycard', 'Barclaycard', Icons.payment),
-                  _methodTile('superpay', 'SuperPay', Icons.account_balance),
-                  _methodTile('crypto', 'Cryptocurrency (CoinGate)',
-                      Icons.currency_bitcoin),
-                  _methodTile('wallet', 'Carlton Wallet', Icons.wallet),
-                ],
-              ),
+            _methodTile(
+              'stripe',
+              'Card',
+              'Pay securely by credit or debit card.',
+              Icons.credit_card,
+            ),
+            _methodTile(
+              'paypal',
+              'PayPal',
+              'Continue securely with PayPal.',
+              Icons.account_balance_wallet,
+            ),
+            _methodTile(
+              'barclaycard',
+              'Barclaycard',
+              'Pay using Barclaycard.',
+              Icons.payment,
+            ),
+            _methodTile(
+              'superpay',
+              'SuperPay',
+              'Continue securely with SuperPay.',
+              Icons.account_balance,
+            ),
+            _methodTile(
+              'crypto',
+              'Cryptocurrency (CoinGate)',
+              'Pay with supported cryptocurrencies.',
+              Icons.currency_bitcoin,
+            ),
+            _methodTile(
+              'wallet',
+              'Carlton Wallet',
+              'Pay using your Carlton Wallet balance.',
+              Icons.wallet,
             ),
             if (_waitingFor != null) ...[
               const SizedBox(height: 12),
@@ -215,13 +285,102 @@ class _CruisePaymentScreenState extends State<CruisePaymentScreen> {
     );
   }
 
-  Widget _methodTile(String value, String label, IconData icon) {
+  String _formattedSailingDate() {
+    final date = _session.sailing?.dateFrom ?? _session.selectedDate;
+    final parsed = DateTime.tryParse(date);
+    return parsed == null ? date : DateFormat('d MMM yyyy').format(parsed);
+  }
+
+  Widget _summaryRow(
+    String label,
+    String value, {
+    bool isTotal = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: isTotal
+                  ? AppTextStyles.bodyLarge
+                      .copyWith(fontWeight: FontWeight.w700)
+                  : AppTextStyles.bodyMedium,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: isTotal
+                  ? AppTextStyles.price
+                  : AppTextStyles.bodyMedium
+                      .copyWith(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _methodTile(
+    String value,
+    String label,
+    String description,
+    IconData icon,
+  ) {
+    final selected = _method == value;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
-      child: RadioListTile<String>(
-        value: value,
-        secondary: Icon(icon),
-        title: Text(label),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: selected
+              ? Theme.of(context).colorScheme.primary
+              : Theme.of(context).dividerColor,
+          width: selected ? 2 : 1,
+        ),
+      ),
+      child: InkWell(
+        onTap: _busy
+            ? null
+            : () {
+                setState(() {
+                  _method = value;
+                  _error = null;
+                  _waitingFor = null;
+                });
+              },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(icon, color: selected ? AppColors.primary : null),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: AppTextStyles.bodyLarge),
+                    const SizedBox(height: 3),
+                    Text(description, style: AppTextStyles.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                selected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                color: selected ? Theme.of(context).colorScheme.primary : null,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
