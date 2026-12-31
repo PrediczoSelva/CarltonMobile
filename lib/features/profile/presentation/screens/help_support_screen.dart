@@ -19,7 +19,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Map<String, dynamic> _config = {};
   List<Map<String, dynamic>> _faqs = [];
   List<Map<String, dynamic>> _tickets = [];
-  Set<int> _expanded = {};
+  final Set<int> _expanded = {};
   bool _loading = true;
   bool _submitting = false;
   String? _notice;
@@ -145,8 +145,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   void _message(String text) {
-    if (mounted)
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
   }
 
   String _value(String key, String fallback) => '${_config[key] ?? fallback}';
@@ -286,7 +287,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       padding: const EdgeInsets.all(12),
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-          color: AppColors.accent.withOpacity(0.16),
+          color: AppColors.accent.withValues(alpha: 0.16),
           borderRadius: BorderRadius.circular(12)),
       child: Text(text));
   Widget _faq(Map<String, dynamic> item) {
@@ -387,16 +388,18 @@ class _ChatDialogState extends State<_ChatDialog> {
           data: {'sessionId': widget.sessionId, 'message': text});
       final reply =
           response.data is Map ? (response.data as Map)['reply'] : null;
-      if (mounted)
+      if (mounted) {
         setState(() => _messages.add(reply is Map
             ? Map<String, dynamic>.from(reply)
             : {'sender': 'agent', 'text': 'We will get back to you shortly.'}));
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _messages.add({
               'sender': 'agent',
               'text': 'Please call or email support for help.'
             }));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
