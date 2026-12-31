@@ -178,6 +178,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now().add(const Duration(days: 365 * 80)),
     );
+    if (!context.mounted) return;
     if (picked != null) {
       final dateStr =
           '${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
