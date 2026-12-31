@@ -22,7 +22,7 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
 
   @override
   Future<BookingModel> createBooking(BookingRequest request) async {
-    final endpoints = ['$_basePath', '$_basePath/guest'];
+    final endpoints = [_basePath, '$_basePath/guest'];
     for (final endpoint in endpoints) {
       try {
         final response = await _apiClient.post<dynamic>(
@@ -145,6 +145,7 @@ class BookingRemoteDatasourceImpl implements BookingRemoteDatasource {
     );
   }
 
+  @override
   Future<AtlasVerifyResponse> atlasVerify({
     required String routingIdentifier,
     required int adultCount,
