@@ -356,6 +356,9 @@ final GoRouter appRouter = GoRouter(
             final extra = state.extra;
             if (extra is Map<String, dynamic>) {
               return CarConfirmationScreen(
+                booking: extra['booking'] is Map<String, dynamic>
+                    ? Map<String, dynamic>.from(extra['booking'] as Map)
+                    : const {},
                 car: extra['car'] as CarVehicle?,
                 criteria: extra['criteria'] as CarSearchCriteria?,
                 total: (extra['total'] as num?)?.toDouble(),
@@ -364,8 +367,8 @@ final GoRouter appRouter = GoRouter(
                     : const [],
                 guest: extra['guest'] is Map
                     ? (extra['guest'] as Map).map(
-                      (key, value) => MapEntry('$key', '$value'),
-                )
+                        (key, value) => MapEntry('$key', '$value'),
+                      )
                     : const {},
                 last4: extra['last4'] as String?,
               );
