@@ -1,5 +1,3 @@
-import 'package:dio/dio.dart';
-
 import '../../../../core/network/api_client.dart';
 import '../../data/models/login_attempt.dart';
 import '../../data/models/login_request.dart';
