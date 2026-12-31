@@ -297,7 +297,7 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       final paymentMetadata = {
         'paymentMethod': 'card',
         'paymentStatus': paymentStatus,
-        'stripePaymentIntentId': stripeIntentId ?? '',
+        'stripePaymentIntentId': stripeIntentId,
         'paidAtUtc': DateTime.now().toUtc().toIso8601String(),
         'lastFour': lastFour,
         'cardHolderType': 'lead',
@@ -328,7 +328,6 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
   Widget build(BuildContext context) {
     final session = getIt<BookingSession>();
     final price = session.totalPriceWithTaxes;
-    final currency = session.currency ?? 'GBP';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Card payment')),
