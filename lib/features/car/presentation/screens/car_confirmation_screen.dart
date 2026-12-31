@@ -5,12 +5,14 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../domain/entities/car_hire_booking.dart';
 import '../../domain/entities/car_search_criteria.dart';
 import '../../domain/entities/car_vehicle.dart';
 
 class CarConfirmationScreen extends StatefulWidget {
   const CarConfirmationScreen({
     super.key,
+    this.booking = const {},
     this.car,
     this.criteria,
     this.total,
@@ -19,6 +21,7 @@ class CarConfirmationScreen extends StatefulWidget {
     this.last4,
   });
 
+  final Map<String, dynamic> booking;
   final CarVehicle? car;
   final CarSearchCriteria? criteria;
   final double? total;
@@ -31,72 +34,95 @@ class CarConfirmationScreen extends StatefulWidget {
 }
 
 class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
+  CarHireBooking? _booking;
   late final String _reference;
-  late final bool _isCrypto;
+  late final String _paymentMethodText;
 
   @override
   void initState() {
     super.initState();
-    _reference =
-        'CAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
-    _isCrypto = false;
-  }
-
-  String get _paymentMethodText {
-    return widget.last4 == null ? 'Card' : 'Card ending in ${widget.last4}';
+    if (widget.booking.isNotEmpty) {
+      try {
+        _booking = CarHireBooking.fromJson(widget.booking);
+      } catch (_) {
+        _booking = null;
+      }
+    }
+    _reference = (_booking != null &&
+            _booking!.reference.isNotEmpty)
+        ? _booking!.reference
+        : 'CAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}';
+    _paymentMethodText = widget.last4 == null
+        ? 'Card'
+        : 'Card ending in ${widget.last4}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final booking = _booking;
+    if (booking != null) {
+      return _buildRealConfirmation(context, booking);
+    }
+    // Fallback when no booking payload is available.
     final car = widget.car;
     final criteria = widget.criteria;
-    final days = criteria?.rentalDays ?? 1;
     final total = widget.total ?? 0;
-
-    if (car == null || criteria == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Confirmation unavailable')),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 48),
-                const SizedBox(height: 12),
-                Text(
-                  'The booking details are missing. Please try again.',
-                  style: AppTextStyles.bodyMedium,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                PrimaryButton(
-                  label: 'Back to home',
-                  onPressed: () => context.go('/home'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final confirmed = true;
-    final amount = '£${total.toStringAsFixed(2)}';
-    final dates =
-        '${_formatDate(criteria.pickupDate)} - ${_formatDate(criteria.returnDate)}';
-
+    final days = criteria?.rentalDays ?? 1;
     return Scaffold(
       appBar: AppBar(title: const Text('Booking confirmed')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.check_circle, size: 48, color: AppColors.success),
+              const SizedBox(height: 12),
+              Text('Your car is reserved!',
+                  style: AppTextStyles.h2, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text('Reference: $_reference',
+                  style: AppTextStyles.bodyMedium, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              if (car != null) Text(car.name, style: AppTextStyles.bodyMedium),
+              if (total > 0)
+                Text('£${total.toStringAsFixed(2)}',
+                    style: AppTextStyles.bodyMedium),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: 'Back to home',
+                onPressed: () => context.go('/home'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRealConfirmation(BuildContext context, CarHireBooking booking) {
+    final confirmed = booking.status.toLowerCase() == 'confirmed';
+    final amount = booking.currency.toUpperCase() == 'GBP'
+        ? '£${booking.total.toStringAsFixed(2)}'
+        : '${booking.currency} ${booking.total.toStringAsFixed(2)}';
+    final dates = booking.pickupDate != null && booking.returnDate != null
+        ? '${DateFormat('d MMM yyyy').format(booking.pickupDate!)} - '
+            '${DateFormat('d MMM yyyy').format(booking.returnDate!)}'
+        : 'Dates unavailable';
+
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(confirmed ? 'Booking confirmed' : 'Booking received')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
         children: [
           Center(
             child: CircleAvatar(
               radius: 38,
-              backgroundColor: AppColors.success,
-              child: const Icon(
-                Icons.check,
+              backgroundColor:
+                  confirmed ? AppColors.success : AppColors.info,
+              child: Icon(
+                confirmed ? Icons.check : Icons.hourglass_top,
                 color: Colors.white,
                 size: 44,
               ),
@@ -105,7 +131,7 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           const SizedBox(height: 18),
           Center(
             child: Text(
-              'Your car is reserved!',
+              confirmed ? 'Your car is reserved!' : 'Payment received',
               style: AppTextStyles.h2,
               textAlign: TextAlign.center,
             ),
@@ -113,7 +139,10 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           const SizedBox(height: 8),
           Center(
             child: Text(
-              'Your booking has been saved.',
+              booking.supplierBookingMessage ??
+                  (confirmed
+                      ? 'Your booking has been saved.'
+                      : 'Your reservation is awaiting confirmation from the rental company.'),
               style: AppTextStyles.bodyMedium
                   .copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
@@ -122,29 +151,30 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
           const SizedBox(height: 22),
           _section('Booking details', [
             _row('Reference', _reference),
-            _row('Vehicle', car.name),
-            _row('Rental company', car.companyName),
-            _row('Duration', '$days day${days == 1 ? '' : 's'}'),
-            _row('Pick-up location', criteria.pickupLocation),
-            if (widget.extras.isNotEmpty)
-              _row('Extras', widget.extras.join(', ')),
+            if (booking.vehicleName.isNotEmpty)
+              _row('Vehicle', booking.vehicleName),
+            if (booking.companyName.isNotEmpty)
+              _row('Rental company', booking.companyName),
+            _row('Duration',
+                '${booking.rentalDays} day${booking.rentalDays == 1 ? '' : 's'}'),
+            if (booking.pickupLocation.isNotEmpty)
+              _row('Pick-up location', booking.pickupLocation),
+            if (booking.dropoffLocation.isNotEmpty)
+              _row('Drop-off location', booking.dropoffLocation),
+            if (booking.extras.isNotEmpty)
+              _row('Extras', booking.extras.join(', ')),
           ]),
           const SizedBox(height: 16),
           _section('Payment', [
             _row('Payment method', _paymentMethodText),
             _row('Total paid', amount),
-            _row('Reference', _reference),
-            _row('Status', 'Confirmed'),
-            _row('Vehicle', car.name),
-            if (car.companyName.isNotEmpty)
-              _row('Rental company', car.companyName),
-            _row('Pick-up location', criteria.pickupLocation),
-            if (criteria.dropoffLocation.isNotEmpty)
-              _row('Drop-off location', criteria.dropoffLocation),
-            _row('Duration', '${criteria.rentalDays} day(s)'),
+            _row('Reference', booking.reference),
+            _row('Status', booking.status),
+            if (booking.confirmationNumber?.isNotEmpty == true)
+              _row('Supplier confirmation', booking.confirmationNumber!),
+            if (booking.pnrReference?.isNotEmpty == true)
+              _row('Supplier reference', booking.pnrReference!),
             _row('Rental dates', dates),
-            if (widget.extras.isNotEmpty)
-              _row('Extras', widget.extras.join(', ')),
           ]),
           const SizedBox(height: 24),
           PrimaryButton(
@@ -154,11 +184,6 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
         ],
       ),
     );
-  }
-
-  String _formatDate(DateTime? date) {
-    if (date == null) return 'Dates unavailable';
-    return DateFormat('dd MM yyyy').format(date);
   }
 
   Widget _section(String title, List<Widget> children) {
