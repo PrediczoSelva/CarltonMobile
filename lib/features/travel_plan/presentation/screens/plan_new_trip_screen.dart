@@ -62,9 +62,9 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
     _legs
       ..clear()
       ..addAll(plan.flights.map((f) => _FlightLeg(
-        departure: f.departureAirport,
-        arrival: f.arrivalAirport,
-      )));
+            departure: f.departureAirport,
+            arrival: f.arrivalAirport,
+          )));
     if (_legs.isEmpty) _legs.add(_FlightLeg());
 
     _departing = plan.fromDate;
@@ -74,9 +74,9 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
     _notesController.text = plan.notes ?? '';
     _budgetController.text = plan.maxBudget.toStringAsFixed(0);
     _cabinClass =
-    _cabinClasses.contains(plan.cabinClass) ? plan.cabinClass : 'Economy';
+        _cabinClasses.contains(plan.cabinClass) ? plan.cabinClass : 'Economy';
     _budgetType =
-    _budgetTypes.contains(plan.budgetType) ? plan.budgetType : 'Maximum';
+        _budgetTypes.contains(plan.budgetType) ? plan.budgetType : 'Maximum';
     _currency = _currencies.contains(plan.currency) ? plan.currency : 'USD';
     _adults = plan.adults;
     _children = plan.children;
@@ -105,7 +105,7 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
   String _fmtDate(DateTime? d) => d == null
       ? 'mm/dd/yyyy'
       : '${d.month.toString().padLeft(2, '0')}/'
-      '${d.day.toString().padLeft(2, '0')}/${d.year}';
+          '${d.day.toString().padLeft(2, '0')}/${d.year}';
 
   Future<void> _pickDate({required bool isDeparting}) async {
     final now = DateTime.now();
@@ -137,9 +137,9 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
   void _addLeg() => setState(() => _legs.add(_FlightLeg()));
 
   void _removeLeg(int index) => setState(() {
-    _legs[index].dispose();
-    _legs.removeAt(index);
-  });
+        _legs[index].dispose();
+        _legs.removeAt(index);
+      });
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
@@ -150,8 +150,8 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
   void _submit() {
     final filledLegs = _legs
         .where((l) =>
-    l.departure.text.trim().isNotEmpty &&
-        l.arrival.text.trim().isNotEmpty)
+            l.departure.text.trim().isNotEmpty &&
+            l.arrival.text.trim().isNotEmpty)
         .toList();
 
     if (filledLegs.isEmpty || _departing == null) {
@@ -162,9 +162,9 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
 
     final flights = filledLegs
         .map((l) => TravelPlanFlight(
-      departureAirport: l.departure.text.trim(),
-      arrivalAirport: l.arrival.text.trim(),
-    ))
+              departureAirport: l.departure.text.trim(),
+              arrivalAirport: l.arrival.text.trim(),
+            ))
         .toList();
 
     final TripType type = flights.length > 1
@@ -244,7 +244,6 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
         children: [
-
           _SectionLabel(
             title: 'Flight legs',
             trailing: TextButton(
@@ -270,7 +269,6 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
             if (i != _legs.length - 1) const SizedBox(height: 12),
           ],
           const SizedBox(height: 24),
-
 
           const _SectionLabel(title: 'Date range'),
           const SizedBox(height: 10),
@@ -298,7 +296,6 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
             ],
           ),
           const SizedBox(height: 24),
-
 
           const _SectionLabel(title: 'Trip info'),
           const SizedBox(height: 10),
@@ -340,7 +337,6 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
           ),
           const SizedBox(height: 16),
 
-
           Text('Passengers', style: AppTextStyles.bodyMedium),
           const SizedBox(height: 8),
           Row(
@@ -372,7 +368,6 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
             ],
           ),
           const SizedBox(height: 24),
-
 
           const _SectionLabel(title: 'Budget'),
           const SizedBox(height: 10),
@@ -416,7 +411,7 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
                   divisions: 200,
                   activeColor: AppColors.primary,
                   onChanged: (v) => setState(
-                          () => _budgetController.text = v.round().toString()),
+                      () => _budgetController.text = v.round().toString()),
                 ),
               ),
               Text(_currency,
@@ -429,7 +424,7 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
                   controller: _budgetController,
                   textAlign: TextAlign.right,
                   keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+                      const TextInputType.numberWithOptions(decimal: true),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
                   ],
@@ -453,11 +448,10 @@ class _PlanNewTripScreenState extends State<PlanNewTripScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
               hintText:
-              'e.g. Anniversary trip — need aisle seats, vegetarian meals, airport lounge access…',
+                  'e.g. Anniversary trip — need aisle seats, vegetarian meals, airport lounge access…',
             ),
           ),
           const SizedBox(height: 24),
-
 
           const _SectionLabel(title: 'Booking'),
           const SizedBox(height: 4),
@@ -606,8 +600,8 @@ class _Dropdown<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled
             ? (isDark
-            ? Colors.white.withOpacity(0.05)
-            : Colors.black.withOpacity(0.04))
+                ? Colors.white.withValues(alpha: 0.05)
+                : Colors.black.withValues(alpha: 0.04))
             : null,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
@@ -768,8 +762,8 @@ class _PassengerCounter extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label,
-              style:
-              AppTextStyles.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+              style: AppTextStyles.bodySmall
+                  .copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Row(
             children: [
