@@ -297,7 +297,6 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
             final isLoading =
                 _isLoadingState(state) && !_showSuccess && _error == null;
             final session = getIt<BookingSession>();
-            final currency = session.currency ?? 'GBP';
             final price = session.totalPriceWithTaxes;
 
             return Center(
@@ -321,7 +320,7 @@ class _PaymentProcessingScreenState extends State<PaymentProcessingScreen> {
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.check_circle,
                                 color: AppColors.success,
                                 size: 72,
