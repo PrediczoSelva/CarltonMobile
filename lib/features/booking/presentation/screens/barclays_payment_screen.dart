@@ -52,7 +52,8 @@ class _BarclaysPaymentScreenState extends State<BarclaysPaymentScreen> {
       final captureContext = data['captureContext'] as String?;
 
       if (captureContext == null || captureContext.isEmpty) {
-        throw Exception('Unable to start Barclaycard payment session. Please try again.');
+        throw Exception(
+            'Unable to start Barclaycard payment session. Please try again.');
       }
 
       if (mounted) {
@@ -69,7 +70,7 @@ class _BarclaysPaymentScreenState extends State<BarclaysPaymentScreen> {
   }
 
   Future<void> _loadSmartpayWidget(String captureContext) async {
-    final html = '''
+    const html = '''
 <!DOCTYPE html>
 <html>
 <head>
@@ -109,11 +110,14 @@ class _BarclaysPaymentScreenState extends State<BarclaysPaymentScreen> {
             final uri = Uri.parse(request.url);
             if (uri.scheme == 'carlton' && uri.host == 'barclays') {
               final params = uri.queryParameters;
-              final status = uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
+              final status =
+                  uri.pathSegments.isNotEmpty ? uri.pathSegments.first : '';
               _handleBarclaysResult(status, params);
               return NavigationDecision.prevent;
             }
-            if (uri.host.contains('barclaycard') || uri.host.contains('smartpay') || uri.host.contains('adyen')) {
+            if (uri.host.contains('barclaycard') ||
+                uri.host.contains('smartpay') ||
+                uri.host.contains('adyen')) {
               return NavigationDecision.navigate;
             }
             return NavigationDecision.navigate;
