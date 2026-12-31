@@ -212,28 +212,22 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 12),
-            _field(
-              _cardNumberController,
-              'Card number',
-              keyboardType: TextInputType.number,
-              formatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(19),
-              ],
-              validator: _validateCardNumber,
-            ),
+              _field(
+                _cardNumberController,
+                'Card number',
+                keyboardType: TextInputType.number,
+                formatters: [CardNumberInputFormatter()],
+                validator: _validateCardNumber,
+              ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child: _field(
+                  child:                   _field(
                     _expiryController,
                     'Expiry (MM/YY)',
                     keyboardType: TextInputType.number,
-                    formatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9/]')),
-                      LengthLimitingTextInputFormatter(5),
-                    ],
+                    formatters: [CardExpiryInputFormatter()],
                     validator: _validateExpiry,
                   ),
                 ),
