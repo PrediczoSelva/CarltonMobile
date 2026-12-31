@@ -1,10 +1,7 @@
-import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'package:carlton_leisure_app/features/auth/data/models/login_request.dart';
 import 'package:carlton_leisure_app/features/auth/domain/entities/login_result.dart';
 import 'package:carlton_leisure_app/features/auth/domain/entities/mfa_challenge.dart';
-import 'package:carlton_leisure_app/features/auth/domain/entities/user.dart';
 import 'package:carlton_leisure_app/features/auth/domain/repositories/auth_repository.dart';
 import 'auth_event.dart';
 import 'auth_state.dart';
