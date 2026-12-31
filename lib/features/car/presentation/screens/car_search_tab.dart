@@ -53,8 +53,9 @@ class _CarSearchTabState extends State<CarSearchTab> {
     setState(() {
       if (pickup) {
         _pickupDate = picked;
-        if (!_returnDate.isAfter(picked))
+        if (!_returnDate.isAfter(picked)) {
           _returnDate = picked.add(const Duration(days: 1));
+        }
       } else {
         _returnDate = picked;
       }
@@ -66,10 +67,11 @@ class _CarSearchTabState extends State<CarSearchTab> {
         context: context, initialTime: pickup ? _pickupTime : _returnTime);
     if (!mounted || picked == null) return;
     setState(() {
-      if (pickup)
+      if (pickup) {
         _pickupTime = picked;
-      else
+      } else {
         _returnTime = picked;
+      }
     });
   }
 
@@ -108,9 +110,10 @@ class _CarSearchTabState extends State<CarSearchTab> {
       context.push('/cars/results',
           extra: CarSearchResultArgs(criteria: criteria, cars: cars));
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(error.toString().replaceFirst('Exception: ', ''))));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -187,8 +190,9 @@ class _CarSearchTabState extends State<CarSearchTab> {
                                     value: i + 18,
                                     child: Text('${i + 18} years'))),
                             onChanged: (value) {
-                              if (value != null)
+                              if (value != null) {
                                 setState(() => _driverAge = value);
+                              }
                             })),
                     const SizedBox(width: 12),
                     Expanded(
@@ -209,8 +213,9 @@ class _CarSearchTabState extends State<CarSearchTab> {
           controller: controller,
           enabled: enabled,
           onChanged: (_) {
-            if (_sameDropoff && controller == _pickup)
+            if (_sameDropoff && controller == _pickup) {
               _dropoff.text = controller.text;
+            }
           },
           decoration:
               InputDecoration(labelText: label, prefixIcon: Icon(icon)));
