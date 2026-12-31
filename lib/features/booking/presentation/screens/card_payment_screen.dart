@@ -149,6 +149,31 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
     );
   }
 
+  Future<Booking> _createAccelyaHold(
+    BookingRepository repo,
+    BookingSession session,
+    Flight flight,
+    double quotedTotal,
+  ) {
+    final accelyaOfferToken = flight.bookingKey?.trim().isNotEmpty == true
+        ? flight.bookingKey!.trim()
+        : flight.providerOfferId?.trim().isNotEmpty == true
+            ? flight.providerOfferId!.trim()
+            : throw Exception('Missing Accelya offer token.');
+
+    return repo.createAccelyaBooking(
+      accelyaOfferToken: accelyaOfferToken,
+      passengers: session.passengers,
+      contactEmail: session.contactEmail ?? '',
+      contactPhone: session.contactPhone ?? '',
+      contactCountryCode: session.contactCountry ?? '',
+      bookingClass: session.searchCriteria?.cabinClass ?? 'Economy',
+      quotedTotal: quotedTotal,
+      flightSnapshotJson: jsonEncode(flight.toJson()),
+      deferCarltonPayment: true,
+    );
+  }
+
   void _storeBooking(BookingSession session, Booking booking) {
     session.pnr = booking.pnr.isEmpty ? null : booking.pnr;
     session.bookingReference = session.pnr;
@@ -201,9 +226,11 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
       final source = flight.source.toLowerCase();
       final isAtlas = source.contains('atlas');
       final isAmadeus = source.contains('amadeus');
+      final isAccelya = source.contains('accelya');
       final isTravelport = source.contains('travelport');
       final isSplit = source.contains('split');
-      final isProviderFlight = isAtlas || isAmadeus || isTravelport || isSplit;
+      final isProviderFlight =
+          isAtlas || isAmadeus || isAccelya || isTravelport || isSplit;
 
       final bookingKey = flight.bookingKey?.trim().isEmpty == false
           ? flight.bookingKey!.trim()
@@ -246,6 +273,20 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
           });
           return;
         }
+      }
+
+      if (isAccelya && session.bookingId == null) {
+        final bookingRepository = getIt<BookingRepository>();
+        final hold = await _createAccelyaHold(
+          bookingRepository,
+          session,
+          flight,
+          amount,
+        );
+        if (hold.id <= 0) {
+          throw Exception('The Accelya booking could not be reserved.');
+        }
+        _storeBooking(session, hold);
       }
 
       debugPrint(
