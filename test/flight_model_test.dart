@@ -45,6 +45,17 @@ void main() {
     expect(flight.bookingKey, 'atlas-route-1');
   });
 
+  test('recognizes Accelya offers by offer token when source is missing', () {
+    final flight = Flight.fromJson({
+      'id': 44,
+      'AccelyaOfferToken': 'accelya-offer-1',
+      'airline': 'Test Airways',
+    });
+
+    expect(flight.source, 'Accelya');
+    expect(flight.bookingKey, 'accelya-offer-1');
+  });
+
   test('preserves provider legs for split multi-city offers', () {
     const splitOffer =
         '{"legs":[{"provider":"Amadeus","bookingKey":"offer-token","price":320.0},{"provider":"Accelya","bookingKey":"accelya-token","price":410.0}]}';
