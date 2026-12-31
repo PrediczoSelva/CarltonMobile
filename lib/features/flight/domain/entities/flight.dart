@@ -124,6 +124,8 @@ class Flight {
         s(json['atlasRoutingIdentifier'], json['AtlasRoutingIdentifier']);
     final amadeusOfferToken =
         s(json['amadeusOfferToken'], json['AmadeusOfferToken']);
+    final accelyaOfferToken =
+        s(json['accelyaOfferToken'], json['AccelyaOfferToken']);
     final rawSource = s(
         json['source'], json['Source'], json['dataSource'], json['DataSource']);
     final normalizedSource = rawSource?.toLowerCase() ?? '';
@@ -135,7 +137,11 @@ class Flight {
                 ? rawSource!
                 : amadeusOfferToken != null
                     ? 'Amadeus'
-                    : rawSource ?? '';
+                    : normalizedSource.contains('accelya')
+                        ? rawSource!
+                        : accelyaOfferToken != null
+                            ? 'Accelya'
+                            : rawSource ?? '';
 
     return Flight(
       id: i(
@@ -224,6 +230,7 @@ class Flight {
             atlasRoutingIdentifier,
             json['routingIdentifier'],
             amadeusOfferToken,
+            accelyaOfferToken,
             json['fareKey'],
             json['FareKey'],
           ) ??
