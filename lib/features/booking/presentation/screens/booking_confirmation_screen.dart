@@ -19,7 +19,8 @@ class BookingConfirmationScreen extends StatefulWidget {
   const BookingConfirmationScreen({super.key});
 
   @override
-  State<BookingConfirmationScreen> createState() => _BookingConfirmationScreenState();
+  State<BookingConfirmationScreen> createState() =>
+      _BookingConfirmationScreenState();
 }
 
 class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
@@ -49,13 +50,16 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
       if (!mounted) return;
 
-      final bytes = response.data as List<int>? ?? (response.data as Uint8List?);
+      final bytes =
+          response.data as List<int>? ?? (response.data as Uint8List?);
       if (bytes == null || bytes.isEmpty) {
-        throw Exception('Booking confirmation is empty. Please try again later.');
+        throw Exception(
+            'Booking confirmation is empty. Please try again later.');
       }
 
       final directory = await getApplicationDocumentsDirectory();
-      final safeRef = (_session.pnr ?? bookingId.toString()).replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final safeRef = (_session.pnr ?? bookingId.toString())
+          .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
       final file = File('${directory.path}/booking_confirmation_$safeRef.html');
       await file.writeAsBytes(bytes);
       await OpenFilex.open(file.path);
@@ -64,21 +68,29 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
       final status = e.response?.statusCode;
       if (status == 404) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Booking confirmation is not available yet. It may take a few minutes after payment.')),
+          const SnackBar(
+              content: Text(
+                  'Booking confirmation is not available yet. It may take a few minutes after payment.')),
         );
       } else if (status == 401 || status == 403) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please log in again to download your booking confirmation.')),
+          const SnackBar(
+              content: Text(
+                  'Please log in again to download your booking confirmation.')),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to download confirmation right now (status $status). Please try again later.')),
+          SnackBar(
+              content: Text(
+                  'Unable to download confirmation right now (status $status). Please try again later.')),
         );
       }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to download booking confirmation: ${e.toString().replaceFirst('Exception: ', '')}')),
+        SnackBar(
+            content: Text(
+                'Failed to download booking confirmation: ${e.toString().replaceFirst('Exception: ', '')}')),
       );
     } finally {
       if (mounted) {
@@ -89,8 +101,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
   String _formatTime(DateTime dt) => DateFormat.Hm().format(dt);
 
-  String _formatDate(DateTime dt) =>
-      DateFormat('EEE, MMM d, yyyy').format(dt);
+  String _formatDate(DateTime dt) => DateFormat('EEE, MMM d, yyyy').format(dt);
 
   @override
   Widget build(BuildContext context) {
@@ -101,12 +112,13 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
     final hasBookingId = _session.bookingId != null && _session.bookingId! > 0;
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.bookingConfirmed)),
+      appBar:
+          AppBar(title: Text(AppLocalizations.of(context)!.bookingConfirmed)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           const SizedBox(height: 16),
-          Center(
+          const Center(
             child: Icon(
               Icons.confirmation_number,
               color: AppColors.success,
@@ -129,12 +141,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           ),
           const SizedBox(height: 24),
           Card(
-            color: AppColors.info.withOpacity(0.08),
+            color: AppColors.info.withValues(alpha: 0.08),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppColors.info),
+                  const Icon(Icons.info_outline, color: AppColors.info),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -142,7 +154,8 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                       children: [
                         Text(
                           'Your payment is confirmed',
-                          style: AppTextStyles.bodyLarge.copyWith(fontWeight: FontWeight.bold),
+                          style: AppTextStyles.bodyLarge
+                              .copyWith(fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -234,9 +247,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
           ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
-            onPressed: hasBookingId && !_isDownloading ? _downloadBookingConfirmation : null,
+            onPressed: hasBookingId && !_isDownloading
+                ? _downloadBookingConfirmation
+                : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: hasBookingId ? AppColors.primary : AppColors.disabled,
+              backgroundColor:
+                  hasBookingId ? AppColors.primary : AppColors.disabled,
             ),
             icon: _isDownloading
                 ? const SizedBox(
