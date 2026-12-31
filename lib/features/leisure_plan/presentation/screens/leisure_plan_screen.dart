@@ -1,16 +1,12 @@
-
-
 import 'package:flutter/material.dart';
 
 import 'leisure_package_detail_screen.dart';
-
 
 const kNavy = Color(0xFF002B49);
 const kBlue = Color(0xFF1E3A8A);
 const kYellow = Color(0xFFF5B301);
 const kBg = Color(0xFFF5F7FB);
 const kPeach = Color(0xFFFDF1E0);
-
 
 class LeisurePackage {
   final String title, country, tag, duration, price, save;
@@ -38,7 +34,14 @@ const _packages = <LeisurePackage>[
     duration: '1 Nights / 2 Days',
     price: '0',
     save: 'SAVE 20%',
-    highlights: ['Hiking', 'Yoga', 'Fitness', 'Adventure', 'Nightlife', 'Hills'],
+    highlights: [
+      'Hiking',
+      'Yoga',
+      'Fitness',
+      'Adventure',
+      'Nightlife',
+      'Hills'
+    ],
   ),
   LeisurePackage(
     title: 'Turkey Escape',
@@ -70,7 +73,6 @@ const _packages = <LeisurePackage>[
     highlights: ['Flights', 'All Inclusive', 'Overwater Villa'],
   ),
 ];
-
 
 class LeisurePlanPage extends StatefulWidget {
   const LeisurePlanPage({super.key});
@@ -110,10 +112,10 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
             children: const [
               _StatCard('TOTAL PLANS', '1', Icons.calendar_today_outlined,
                   Color(0xFFE3ECFF)),
-              _StatCard('BOOKED', '0', Icons.check_circle_outline,
-                  Color(0xFFE3F1FF)),
-              _StatCard('TOTAL SAVED', '0', Icons.shield_outlined,
-                  Color(0xFFFFF0DC)),
+              _StatCard(
+                  'BOOKED', '0', Icons.check_circle_outline, Color(0xFFE3F1FF)),
+              _StatCard(
+                  'TOTAL SAVED', '0', Icons.shield_outlined, Color(0xFFFFF0DC)),
               _StatCard('PENDING BOOKINGS', '0', Icons.access_time,
                   Color(0xFFE8EEFF)),
             ],
@@ -127,7 +129,7 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
                 backgroundColor: kBlue,
                 foregroundColor: Colors.white,
                 padding:
-                const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
@@ -162,12 +164,13 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
                                 color: kBlue)),
                         Text('Hand-picked deals for your next getaway',
                             style:
-                            TextStyle(fontSize: 12, color: Colors.black54)),
+                                TextStyle(fontSize: 12, color: Colors.black54)),
                       ],
                     ),
                   ),
                   TextButton(
-                      style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+                      style:
+                          TextButton.styleFrom(minimumSize: const Size(0, 40)),
                       onPressed: () {},
                       child: const Text('View All →')),
                 ]),
@@ -214,8 +217,9 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
                             child: Text('${_counts[i]}',
                                 style: TextStyle(
                                     fontSize: 12,
-                                    color:
-                                    _tab == i ? Colors.white : Colors.grey)),
+                                    color: _tab == i
+                                        ? Colors.white
+                                        : Colors.grey)),
                           ),
                         ]),
                       ),
@@ -247,7 +251,8 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                         minimumSize: const Size(0, 44),
-                        backgroundColor: kBlue, foregroundColor: Colors.white),
+                        backgroundColor: kBlue,
+                        foregroundColor: Colors.white),
                     onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(
                             builder: (_) => const CreateLeisurePlanPage())),
@@ -264,16 +269,17 @@ class _LeisurePlanPageState extends State<LeisurePlanPage> {
 }
 
 Widget _card({required Widget child, EdgeInsets? padding}) => Container(
-  padding: padding ?? const EdgeInsets.all(14),
-  decoration: BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    boxShadow: const [
-      BoxShadow(color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))
-    ],
-  ),
-  child: child,
-);
+      padding: padding ?? const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x14000000), blurRadius: 10, offset: Offset(0, 3))
+        ],
+      ),
+      child: child,
+    );
 
 class _StatCard extends StatelessWidget {
   final String label, value;
@@ -307,8 +313,8 @@ class _StatCard extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.all(8),
-            decoration:
-            BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(
+                color: tint, borderRadius: BorderRadius.circular(10)),
             child: Icon(icon, size: 20, color: kBlue),
           ),
         ],
@@ -329,7 +335,8 @@ class _PackageCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))
+          BoxShadow(
+              color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))
         ],
       ),
       clipBehavior: Clip.antiAlias,
@@ -362,12 +369,15 @@ class _PackageCard extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                    top: 10, left: 10, child: _pill(p.country, kBlue, Colors.white,
-                    icon: Icons.location_on_outlined)),
+                    top: 10,
+                    left: 10,
+                    child: _pill(p.country, kBlue, Colors.white,
+                        icon: Icons.location_on_outlined)),
                 Positioned(
                     top: 10,
                     right: 10,
-                    child: _pill(p.tag, const Color(0xFFFFD79A), const Color(0xFF9A5B00))),
+                    child: _pill(p.tag, const Color(0xFFFFD79A),
+                        const Color(0xFF9A5B00))),
                 Positioned(
                   left: 12,
                   right: 12,
@@ -473,27 +483,29 @@ class _PackageCard extends StatelessWidget {
   }
 
   Widget _placeholder() => Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-          colors: [Color(0xFF3B6BA5), Color(0xFF9CC3E6)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight),
-    ),
-  );
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+              colors: [Color(0xFF3B6BA5), Color(0xFF9CC3E6)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight),
+        ),
+      );
 
   Widget _pill(String t, Color bg, Color fg, {IconData? icon}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration:
-    BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [
-      if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 3)],
-      Text(t,
-          style: TextStyle(
-              fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
-    ]),
-  );
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(14)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: fg),
+            const SizedBox(width: 3)
+          ],
+          Text(t,
+              style: TextStyle(
+                  fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+        ]),
+      );
 }
-
 
 class CreateLeisurePlanPage extends StatefulWidget {
   const CreateLeisurePlanPage({super.key});
@@ -503,17 +515,14 @@ class CreateLeisurePlanPage extends StatefulWidget {
 }
 
 class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
-
   final List<TextEditingController> _country = [TextEditingController()];
   final List<TextEditingController> _days = [TextEditingController()];
-
 
   final _travelers = <String, String>{
     'Alice Johnson': 'United States • Adult',
     'Sanduni Alisandirisge': 'Sri Lanka • Adult',
   };
   final Set<String> _selectedTravelers = {};
-
 
   String _budgetType = 'Maximum';
   String _currency = 'USD';
@@ -571,7 +580,8 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
 
   void _submit() {
     if (_selectedTravelers.isEmpty) {
-      _snack('Select at least one saved traveler to generate your leisure plan.');
+      _snack(
+          'Select at least one saved traveler to generate your leisure plan.');
       return;
     }
     if (_country.any((c) => c.text.trim().isEmpty) ||
@@ -598,12 +608,12 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
         backgroundColor: kNavy,
         foregroundColor: Colors.white,
         centerTitle: true,
-        title: const Text('Create Leisure Plan', style: TextStyle(fontSize: 18)),
+        title:
+            const Text('Create Leisure Plan', style: TextStyle(fontSize: 18)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-
           _section('Destinations', [
             for (var i = 0; i < _country.length; i++) ...[
               Text('Destination ${i + 1}',
@@ -630,7 +640,6 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
               ),
             ),
           ]),
-
           _section('Select Travelers', [
             for (final e in _travelers.entries)
               CheckboxListTile(
@@ -647,9 +656,7 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
               ),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: () {
-
-              },
+              onPressed: () {},
               icon: const Icon(Icons.add_circle_outline),
               label: const Text('Add New Traveler'),
             ),
@@ -661,18 +668,21 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
                     style: TextStyle(color: Colors.orange, fontSize: 12)),
               ),
           ]),
-
           _section('Budget', [
             Row(children: [
               Expanded(
-                  child: _dropdown('Budget Type', _budgetType,
+                  child: _dropdown(
+                      'Budget Type',
+                      _budgetType,
                       ['Maximum', 'Minimum', 'Exact'],
-                          (v) => setState(() => _budgetType = v!))),
+                      (v) => setState(() => _budgetType = v!))),
               const SizedBox(width: 12),
               Expanded(
-                  child: _dropdown('Currency', _currency,
+                  child: _dropdown(
+                      'Currency',
+                      _currency,
                       ['USD', 'LKR', 'EUR', 'GBP'],
-                          (v) => setState(() => _currency = v!))),
+                      (v) => setState(() => _currency = v!))),
             ]),
             const SizedBox(height: 12),
             Row(
@@ -692,7 +702,6 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
               onChanged: (v) => setState(() => _budget = v),
             ),
           ]),
-
           _section('Past Destinations', [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -706,7 +715,6 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
             const Text('Select travelers to see your past destinations.',
                 style: TextStyle(color: Colors.black45, fontSize: 12)),
           ]),
-
           _section('Passengers', [
             _countRow('Adults', '12+', _selectedTravelers.length),
             _countRow('Children', 'Age 2–11', 0),
@@ -716,23 +724,43 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
           ]),
           _section('Local Transportation', [
             _chips(const [
-              'Private Van', 'Private Taxi', 'Shared Shuttle', 'Public Transit',
-              'Rental Car', 'Motorbike Rental', 'Airport Transit', 'Tuk-tuk/local'
+              'Private Van',
+              'Private Taxi',
+              'Shared Shuttle',
+              'Public Transit',
+              'Rental Car',
+              'Motorbike Rental',
+              'Airport Transit',
+              'Tuk-tuk/local'
             ], _transport),
           ]),
           _section('Experiences', [
             _chips(const [
-              'Beach & Swim', 'Beauty & grooming', 'Yoga retreats',
-              'Food & Dining', 'Nature & hiking', 'Spa & massage',
-              'Culture & History', 'Night Life', 'Adventure Sports',
-              'Safari & Wildlife', 'Cruise', 'Shopping', 'Fitness & gym'
+              'Beach & Swim',
+              'Beauty & grooming',
+              'Yoga retreats',
+              'Food & Dining',
+              'Nature & hiking',
+              'Spa & massage',
+              'Culture & History',
+              'Night Life',
+              'Adventure Sports',
+              'Safari & Wildlife',
+              'Cruise',
+              'Shopping',
+              'Fitness & gym'
             ], _experiences),
           ]),
           _section('Special Requirements', [
             _chips(const [
-              'Wheel Chair access', 'Hearing Assistance', 'Visual impairment aid',
-              'Traveling with Pet', 'Dietary Restrictions', 'Infant Bassinet',
-              'Medical Equipment', 'Extra Legroom Seats'
+              'Wheel Chair access',
+              'Hearing Assistance',
+              'Visual impairment aid',
+              'Traveling with Pet',
+              'Dietary Restrictions',
+              'Infant Bassinet',
+              'Medical Equipment',
+              'Extra Legroom Seats'
             ], _special),
             const SizedBox(height: 12),
             const Text('Additional Notes',
@@ -749,7 +777,7 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
               Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                     color: kPeach, borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
@@ -759,7 +787,7 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
                       children: [
                         Text(r,
                             style:
-                            const TextStyle(fontWeight: FontWeight.w700)),
+                                const TextStyle(fontWeight: FontWeight.w700)),
                         Text(_roomSub[r]!,
                             style: const TextStyle(
                                 fontSize: 11, color: Colors.black54)),
@@ -768,8 +796,10 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
                   ),
                   _stepper(
                     _rooms[r]!,
-                        () => setState(() => _rooms[r] = (_rooms[r]! - 1).clamp(0, 20)),
-                        () => setState(() => _rooms[r] = (_rooms[r]! + 1).clamp(0, 20)),
+                    () => setState(
+                        () => _rooms[r] = (_rooms[r]! - 1).clamp(0, 20)),
+                    () => setState(
+                        () => _rooms[r] = (_rooms[r]! + 1).clamp(0, 20)),
                   ),
                 ]),
               ),
@@ -780,14 +810,23 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
               runSpacing: 8,
               children: [
                 for (final m in const [
-                  'No Preference', 'Bed & Breakfast', 'All Inclusive',
-                  'Vegetarian', 'Half Board', 'Vegan', 'Full Board', 'Halal',
-                  'Pescatarian', 'Eggetarian', 'Spicy', 'Mild'
+                  'No Preference',
+                  'Bed & Breakfast',
+                  'All Inclusive',
+                  'Vegetarian',
+                  'Half Board',
+                  'Vegan',
+                  'Full Board',
+                  'Halal',
+                  'Pescatarian',
+                  'Eggetarian',
+                  'Spicy',
+                  'Mild'
                 ])
                   ChoiceChip(
                     label: Text(m, style: const TextStyle(fontSize: 12)),
                     selected: _meal == m,
-                    selectedColor: kBlue.withOpacity(.15),
+                    selectedColor: kBlue.withValues(alpha: .15),
                     onSelected: (_) => setState(() => _meal = m),
                   ),
               ],
@@ -795,9 +834,11 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
           ]),
           _section('Date Range', [
             Row(children: [
-              Expanded(child: _dateBox('From Date *', _from, () => _pickDate(true))),
+              Expanded(
+                  child: _dateBox('From Date *', _from, () => _pickDate(true))),
               const SizedBox(width: 12),
-              Expanded(child: _dateBox('To Date *', _to, () => _pickDate(false))),
+              Expanded(
+                  child: _dateBox('To Date *', _to, () => _pickDate(false))),
             ]),
             const SizedBox(height: 12),
             Container(
@@ -809,7 +850,7 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
                 'Selected Date Range [${_from == null ? 'dd/mm/yyyy' : _fmt(_from)} - ${_to == null ? 'dd/mm/yyyy' : _fmt(_to)}]',
                 textAlign: TextAlign.center,
                 style:
-                const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ]),
@@ -836,44 +877,44 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
     );
   }
 
-
   Widget _section(String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: _card(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF3F6FD),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-            ),
-            child: Text(title,
-                style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: kBlue)),
+        padding: const EdgeInsets.only(bottom: 14),
+        child: _card(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3F6FD),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                ),
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: kBlue)),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: children),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: children),
-          ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 
   InputDecoration _dec(String hint) => InputDecoration(
-    hintText: hint,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-    contentPadding:
-    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-  );
+        hintText: hint,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      );
 
   Widget _field(TextEditingController c, String label, {bool number = false}) =>
       TextField(
@@ -883,92 +924,96 @@ class _CreateLeisurePlanPageState extends State<CreateLeisurePlanPage> {
       );
 
   Widget _dropdown(String label, String value, List<String> items,
-      ValueChanged<String?> onChanged) =>
+          ValueChanged<String?> onChanged) =>
       DropdownButtonFormField<String>(
-        value: value,
+        initialValue: value,
         decoration: _dec('').copyWith(labelText: label, hintText: null),
-        items: [for (final i in items) DropdownMenuItem(value: i, child: Text(i))],
+        items: [
+          for (final i in items) DropdownMenuItem(value: i, child: Text(i))
+        ],
         onChanged: onChanged,
       );
 
   Widget _chips(List<String> labels, Set<String> selected) => Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final l in labels)
-        FilterChip(
-          label: Text(l, style: const TextStyle(fontSize: 12)),
-          selected: selected.contains(l),
-          selectedColor: kBlue.withOpacity(.15),
-          onSelected: (v) =>
-              setState(() => v ? selected.add(l) : selected.remove(l)),
-        ),
-    ],
-  );
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final l in labels)
+            FilterChip(
+              label: Text(l, style: const TextStyle(fontSize: 12)),
+              selected: selected.contains(l),
+              selectedColor: kBlue.withValues(alpha: .15),
+              onSelected: (v) =>
+                  setState(() => v ? selected.add(l) : selected.remove(l)),
+            ),
+        ],
+      );
 
   Widget _countRow(String t, String sub, int n) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(children: [
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(sub,
-                style: const TextStyle(fontSize: 11, color: Colors.black45)),
-          ],
-        ),
-      ),
-      Text('$n', style: const TextStyle(fontWeight: FontWeight.w700)),
-    ]),
-  );
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(sub,
+                    style:
+                        const TextStyle(fontSize: 11, color: Colors.black45)),
+              ],
+            ),
+          ),
+          Text('$n', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ]),
+      );
 
   Widget _stepper(int v, VoidCallback minus, VoidCallback plus) => Row(
-    children: [
-      _sq(Icons.remove, minus),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Text('$v',
-            style: const TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      _sq(Icons.add, plus),
-    ],
-  );
+        children: [
+          _sq(Icons.remove, minus),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child:
+                Text('$v', style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+          _sq(Icons.add, plus),
+        ],
+      );
 
   Widget _sq(IconData i, VoidCallback f) => InkWell(
-    onTap: f,
-    child: Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-          color: const Color(0xFFFBE3BE),
-          borderRadius: BorderRadius.circular(6)),
-      child: Icon(i, size: 16),
-    ),
-  );
+        onTap: f,
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+              color: const Color(0xFFFBE3BE),
+              borderRadius: BorderRadius.circular(6)),
+          child: Icon(i, size: 16),
+        ),
+      );
 
   Widget _dateBox(String label, DateTime? d, VoidCallback onTap) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: const TextStyle(fontSize: 12)),
-      const SizedBox(height: 6),
-      InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-          decoration: BoxDecoration(
-              border: Border.all(color: Colors.black26),
-              borderRadius: BorderRadius.circular(12)),
-          child: Row(children: [
-            const Icon(Icons.calendar_today_outlined, size: 16),
-            const SizedBox(width: 6),
-            Expanded(
-                child: Text(_fmt(d),
-                    style: TextStyle(
-                        fontSize: 13,
-                        color: d == null ? Colors.black45 : Colors.black87))),
-          ]),
-        ),
-      ),
-    ],
-  );
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+              decoration: BoxDecoration(
+                  border: Border.all(color: Colors.black26),
+                  borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                const Icon(Icons.calendar_today_outlined, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text(_fmt(d),
+                        style: TextStyle(
+                            fontSize: 13,
+                            color:
+                                d == null ? Colors.black45 : Colors.black87))),
+              ]),
+            ),
+          ),
+        ],
+      );
 }
