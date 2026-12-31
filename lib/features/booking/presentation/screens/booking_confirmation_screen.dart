@@ -95,7 +95,6 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
   @override
   Widget build(BuildContext context) {
     final flight = _session.selectedOutboundFlight;
-    final currency = _session.currency ?? flight?.currency ?? 'GBP';
     final price = _session.totalPriceWithTaxes;
     final pnr = _session.pnr ?? '—';
     final passengers = _session.passengers;
