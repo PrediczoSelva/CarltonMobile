@@ -20,8 +20,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _phoneController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  bool _isLoading = false;
-  int _step = 0;
+  final bool _isLoading = false;
+  final int _step = 0;
 
   @override
   void dispose() {
