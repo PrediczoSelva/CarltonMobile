@@ -1,4 +1,5 @@
 import 'cruise.dart';
+import 'cruise_addon.dart';
 import 'cruise_guest_details.dart';
 import 'cruise_sailing_option.dart';
 
@@ -9,6 +10,7 @@ class CruiseBookingSession {
   String selectedDate = '';
   CruiseSailingOption? sailing;
   CruiseCabin? cabin;
+  List<CruiseAddon> selectedAddons = [];
   CruiseGuestDetails guestDetails = const CruiseGuestDetails();
   Map<String, dynamic>? completedBooking;
   String? paymentMethod;
@@ -22,8 +24,15 @@ class CruiseBookingSession {
   String? paypalOrderId;
 
   double get totalPrice =>
-      (cabin?.pricePerPerson ?? sailing?.startingPrice ?? cruise?.startingPrice ?? 0) *
-      guests;
+      (cabin?.pricePerPerson ??
+              sailing?.startingPrice ??
+              cruise?.startingPrice ??
+              0) *
+          guests +
+      selectedAddons.fold(
+        0,
+        (total, addon) => total + addon.pricePerPerson * guests,
+      );
 
   void begin(
     Cruise selectedCruise, {
@@ -38,6 +47,7 @@ class CruiseBookingSession {
         : selectedCruise.departureDates.first;
     sailing = null;
     cabin = null;
+    selectedAddons = [];
     guestDetails = CruiseGuestDetails(
       additionalGuests: List.generate(
         this.guests - 1,
@@ -63,6 +73,7 @@ class CruiseBookingSession {
     selectedDate = '';
     sailing = null;
     cabin = null;
+    selectedAddons = [];
     guestDetails = const CruiseGuestDetails();
     completedBooking = null;
     paymentMethod = null;
