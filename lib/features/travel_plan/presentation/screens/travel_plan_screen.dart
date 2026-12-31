@@ -71,7 +71,8 @@ class _TravelPlanScreenState extends State<TravelPlanScreen> {
       savedAt: DateTime(2026, 8, 31),
       flights: const [
         TravelPlanFlight(
-            departureAirport: 'Bandaranaike International Colombo Airport (CMB)',
+            departureAirport:
+                'Bandaranaike International Colombo Airport (CMB)',
             arrivalAirport: 'Paris, France (PAR)'),
       ],
     ),
@@ -127,7 +128,8 @@ class _TravelPlanScreenState extends State<TravelPlanScreen> {
               child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text('Delete', style: TextStyle(color: AppColors.error)),
+            child:
+                const Text('Delete', style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -136,8 +138,6 @@ class _TravelPlanScreenState extends State<TravelPlanScreen> {
       setState(() => _trips.remove(trip));
     }
   }
-
-
 
   void _bookNow(TravelPlan trip) {
     context.push(AppRoutes.flightSearch, extra: trip);
@@ -228,7 +228,6 @@ class TravelPlanFlight {
   final String departureAirport;
   final String arrivalAirport;
   final DateTime? fromDate;
-
 
   static String _code(String airport) {
     final m = RegExp(r'\(([A-Z0-9]{3})\)\s*$').firstMatch(airport);
@@ -351,7 +350,7 @@ class _EmptyState extends StatelessWidget {
             width: 56,
             height: 56,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
+              color: AppColors.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.location_on_outlined,
@@ -405,8 +404,18 @@ class _TripCard extends StatelessWidget {
 
   String _fmtDate(DateTime d) {
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${months[d.month - 1]} ${d.day.toString().padLeft(2, '0')}, ${d.year}';
   }
@@ -462,7 +471,7 @@ class _TripCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.0 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.0 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -471,7 +480,6 @@ class _TripCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -483,7 +491,7 @@ class _TripCard extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.accent.withOpacity(0.25),
+                        color: AppColors.accent.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(_tripTypeLabel,
@@ -516,14 +524,14 @@ class _TripCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.06),
+              color: AppColors.primary.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.primary.withOpacity(0.15)),
+              border:
+                  Border.all(color: AppColors.primary.withValues(alpha: 0.15)),
             ),
             child: Column(
               children: [
@@ -576,12 +584,11 @@ class _TripCard extends StatelessWidget {
               notes,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.bodySmall
-                  .copyWith(fontStyle: FontStyle.italic),
+              style:
+                  AppTextStyles.bodySmall.copyWith(fontStyle: FontStyle.italic),
             ),
           ],
 
-          
           if (trip.maxBudget > 0) ...[
             const SizedBox(height: 10),
             Divider(
@@ -589,14 +596,13 @@ class _TripCard extends StatelessWidget {
                 color: isDark ? AppColors.borderDark : AppColors.divider),
             const SizedBox(height: 10),
             Text('BUDGET',
-                style: AppTextStyles.caption.copyWith(
-                    fontWeight: FontWeight.w700, letterSpacing: 0.6)),
+                style: AppTextStyles.caption
+                    .copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.6)),
             const SizedBox(height: 2),
             Text(_budgetLabel,
                 style: AppTextStyles.bodySmall.copyWith(
-                    color: isDark
-                        ? AppColors.textPrimaryDark
-                        : AppColors.primary,
+                    color:
+                        isDark ? AppColors.textPrimaryDark : AppColors.primary,
                     fontWeight: FontWeight.w700)),
           ],
 
