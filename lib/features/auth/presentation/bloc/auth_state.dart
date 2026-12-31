@@ -1,7 +1,6 @@
 import 'package:carlton_leisure_app/features/auth/domain/entities/user.dart';
 
 import '../../domain/entities/mfa_challenge.dart';
-import '../../domain/entities/user.dart';
 
 sealed class AuthState {}
 
