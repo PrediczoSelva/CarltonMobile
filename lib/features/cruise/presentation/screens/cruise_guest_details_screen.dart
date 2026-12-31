@@ -35,6 +35,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
   late final List<TextEditingController> _additionalNationalities;
   late final List<String> _additionalTitles;
   late String _leadTitle;
+  bool _canContinue = false;
 
   @override
   void initState() {
@@ -69,6 +70,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
     _additionalNationalities = guest.additionalGuests
         .map((passenger) => TextEditingController(text: passenger.nationality))
         .toList();
+    _canContinue = _hasValidRequiredFields();
   }
 
   @override
@@ -95,7 +97,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
   }
 
   void _continue() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_canContinue || !_formKey.currentState!.validate()) return;
     final current = _session.guestDetails;
     _session.guestDetails = current.copyWith(
       leadTitle: _leadTitle,
@@ -127,6 +129,21 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
       ),
     );
     context.push('/cruises/booking/payment');
+  }
+
+  bool _hasValidRequiredFields() {
+    final email = _email.text.trim();
+    return _firstName.text.trim().isNotEmpty &&
+        _lastName.text.trim().isNotEmpty &&
+        _phone.text.trim().isNotEmpty &&
+        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+  }
+
+  void _updateContinueState() {
+    final canContinue = _hasValidRequiredFields();
+    if (canContinue != _canContinue) {
+      setState(() => _canContinue = canContinue);
+    }
   }
 
   void _toggleAddon(CruiseAddon addon, bool selected) {
@@ -161,15 +178,15 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
                 titles: const ['Mr', 'Mrs', 'Ms', 'Miss', 'Dr'],
                 onChanged: (value) => setState(() => _leadTitle = value),
               ),
-              _field(_firstName, 'First name'),
-              _field(_lastName, 'Last name'),
+              _field(_firstName, 'First name *'),
+              _field(_lastName, 'Last name *'),
               _field(
                 _email,
-                'Email address',
+                'Email address *',
                 keyboardType: TextInputType.emailAddress,
                 validator: (value) {
                   final email = value?.trim() ?? '';
-                  if (email.isEmpty || !email.contains('@')) {
+                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
                     return 'Enter a valid email address.';
                   }
                   return null;
@@ -177,7 +194,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
               ),
               _field(
                 _phone,
-                'Phone number',
+                'Phone number *',
                 keyboardType: TextInputType.phone,
               ),
               _field(_address, 'Street address', requiredField: false),
@@ -272,7 +289,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
               const SizedBox(height: 24),
               PrimaryButton(
                 label: 'Continue to payment',
-                onPressed: _continue,
+                onPressed: _canContinue ? _continue : null,
               ),
             ],
           ),
@@ -351,6 +368,7 @@ class _CruiseGuestDetailsScreenState extends State<CruiseGuestDetailsScreen> {
         controller: controller,
         keyboardType: keyboardType,
         textCapitalization: TextCapitalization.words,
+        onChanged: requiredField ? (_) => _updateContinueState() : null,
         decoration: InputDecoration(
           labelText: label,
           border: const OutlineInputBorder(),
