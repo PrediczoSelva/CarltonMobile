@@ -92,6 +92,22 @@ void main() {
                   'ReturnPort': 'Southampton',
                   'DurationNights': 7,
                   'DepartureDates': ['2026-09-10'],
+                  'Itinerary': [
+                    {
+                      'Day': 1,
+                      'Port': 'Barcelona',
+                      'Country': 'Spain',
+                      'Arrives': '08:00',
+                      'Departs': '18:00',
+                      'Activity': 'Explore the old town.',
+                      'Highlights': ['Historic centre'],
+                      'Unlocode': 'ESBCN',
+                      'Latitude': 41.39,
+                      'Longitude': 2.17,
+                      'PortSummary': 'A Mediterranean port city.',
+                      'PortImageUrl': 'https://example.com/barcelona.jpg',
+                    },
+                  ],
                   'HeroImage': 'https://example.com/cruise.jpg',
                   'Overview': 'A week at sea.',
                   'Highlights': ['Rome'],
@@ -169,6 +185,12 @@ void main() {
     expect(cruises.single.title, 'Mediterranean Escape');
     expect(cruises.single.startingPrice, 1234.5);
     expect(cruises.single.cabins.single.pricePerPerson, 1234.5);
+    expect(cruises.single.itinerary.single.port, 'Barcelona');
+    expect(cruises.single.itinerary.single.unlocode, 'ESBCN');
+    expect(
+      cruises.single.itinerary.single.portSummary,
+      'A Mediterranean port city.',
+    );
     expect(
       cruises.single.sailings['2026-09-10']?.cabins.single.availableCount,
       4,
