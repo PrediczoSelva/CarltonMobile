@@ -3,7 +3,6 @@ class AppConstants {
 
   static const String appName = 'Carlton Leisure';
 
-  // TODO: replace with real values once the client provides API access.
   // Keep actual keys out of source control - load via --dart-define or
   // a .env file that is gitignored. See README for setup.
   static const String apiBaseUrl = String.fromEnvironment(
