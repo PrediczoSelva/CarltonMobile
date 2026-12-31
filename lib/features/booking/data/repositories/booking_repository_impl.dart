@@ -297,58 +297,10 @@ class BookingRepositoryImpl implements BookingRepository {
     required String legLabel,
     int? draftBookingId,
   }) async {
-    final tokenData = _decodeOfferToken(leg.bookingKey);
-    final tokenPassengers = tokenData['passengers'] is List
-        ? (tokenData['passengers'] as List).whereType<Map>().toList()
-        : <Map>[];
-    final offerId = tokenData['offerId']?.toString() ?? '';
-    final ndcVersion = tokenData['ndcVersion']?.toString() ?? '';
-    final fallbackPrefix =
-        offerId.contains('.') || ndcVersion.startsWith('21') ? 'PAX' : 'T';
-    final usedIds = <String>{};
-
-    final accelyaPassengers = <Map<String, dynamic>>[];
-    for (var index = 0; index < passengers.length; index++) {
-      final passenger = passengers[index];
-      final ptc = switch (_amadeusPassengerType(passenger)) {
-        Passenger.childType => 'CHD',
-        Passenger.infantType => 'INF',
-        _ => 'ADT',
-      };
-      Map? tokenMatch;
-      for (final entry in tokenPassengers) {
-        final candidateId = entry['passengerId']?.toString();
-        if (candidateId != null &&
-            !usedIds.contains(candidateId) &&
-            (entry['ptc']?.toString().toUpperCase() ?? 'ADT') == ptc) {
-          tokenMatch = entry;
-          break;
-        }
-      }
-      var fallbackIndex = index + 1;
-      while (usedIds.contains('$fallbackPrefix$fallbackIndex')) {
-        fallbackIndex++;
-      }
-      final passengerId = tokenMatch?['passengerId']?.toString() ??
-          '$fallbackPrefix$fallbackIndex';
-      usedIds.add(passengerId);
-      final birthDate = passenger.dateOfBirth;
-      if (birthDate == null) {
-        throw Exception(
-            'Each Accelya split-flight passenger needs a date of birth.');
-      }
-      accelyaPassengers.add({
-        'passengerId': passengerId,
-        'ptc': ptc,
-        'firstName': passenger.firstName,
-        'lastName': passenger.lastName,
-        'birthDate':
-            '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}',
-        if (passenger.country != null)
-          'nationality':
-              CountryCodeMapper.toIsoCodeOrDefault(passenger.country),
-      });
-    }
+    final accelyaPassengers = _accelyaPassengers(
+      offerToken: leg.bookingKey,
+      passengers: passengers,
+    );
 
     return _remoteDatasource.accelyaBook(
       accelyaOfferToken: leg.bookingKey,
@@ -460,6 +412,65 @@ class BookingRepositoryImpl implements BookingRepository {
       if (prefix.isNotEmpty) return '+$prefix';
     }
     return '+44';
+  }
+
+  List<Map<String, dynamic>> _accelyaPassengers({
+    required String offerToken,
+    required List<Passenger> passengers,
+  }) {
+    final tokenData = _decodeOfferToken(offerToken);
+    final tokenPassengers = tokenData['passengers'] is List
+        ? (tokenData['passengers'] as List).whereType<Map>().toList()
+        : <Map>[];
+    final offerId = tokenData['offerId']?.toString() ?? '';
+    final ndcVersion = tokenData['ndcVersion']?.toString() ?? '';
+    final fallbackPrefix =
+        offerId.contains('.') || ndcVersion.startsWith('21') ? 'PAX' : 'T';
+    final usedIds = <String>{};
+
+    return passengers.indexed.map((entry) {
+      final index = entry.$1;
+      final passenger = entry.$2;
+      final ptc = switch (_amadeusPassengerType(passenger)) {
+        Passenger.childType => 'CHD',
+        Passenger.infantType => 'INF',
+        _ => 'ADT',
+      };
+      Map? tokenMatch;
+      for (final tokenPassenger in tokenPassengers) {
+        final candidateId = tokenPassenger['passengerId']?.toString();
+        if (candidateId != null &&
+            !usedIds.contains(candidateId) &&
+            (tokenPassenger['ptc']?.toString().toUpperCase() ?? 'ADT') == ptc) {
+          tokenMatch = tokenPassenger;
+          break;
+        }
+      }
+
+      var fallbackIndex = index + 1;
+      while (usedIds.contains('$fallbackPrefix$fallbackIndex')) {
+        fallbackIndex++;
+      }
+      final passengerId = tokenMatch?['passengerId']?.toString() ??
+          '$fallbackPrefix$fallbackIndex';
+      usedIds.add(passengerId);
+
+      final birthDate = passenger.dateOfBirth;
+      if (birthDate == null) {
+        throw Exception('Each Accelya passenger needs a date of birth.');
+      }
+      return {
+        'passengerId': passengerId,
+        'ptc': ptc,
+        'firstName': passenger.firstName,
+        'lastName': passenger.lastName,
+        'birthDate':
+            '${birthDate.year.toString().padLeft(4, '0')}-${birthDate.month.toString().padLeft(2, '0')}-${birthDate.day.toString().padLeft(2, '0')}',
+        if (passenger.country != null)
+          'nationality':
+              CountryCodeMapper.toIsoCodeOrDefault(passenger.country),
+      };
+    }).toList(growable: false);
   }
 
   String _travelportPassengerType(Passenger p) {
@@ -670,7 +681,7 @@ class BookingRepositoryImpl implements BookingRepository {
           'passportNumber': p.passportNumber,
         if (p.passportExpiry != null)
           'passportExpiry':
-          '${p.passportExpiry!.year.toString().padLeft(4, '0')}-${p.passportExpiry!.month.toString().padLeft(2, '0')}-${p.passportExpiry!.day.toString().padLeft(2, '0')}',
+              '${p.passportExpiry!.year.toString().padLeft(4, '0')}-${p.passportExpiry!.month.toString().padLeft(2, '0')}-${p.passportExpiry!.day.toString().padLeft(2, '0')}',
       };
     }).toList();
 
@@ -702,6 +713,64 @@ class BookingRepositoryImpl implements BookingRepository {
       barclaycardReference: barclaycardReference,
       barclaycardLast4: barclaycardLast4,
       deferCarltonPayment: deferCarltonPayment,
+    );
+  }
+
+  @override
+  Future<Booking> createAccelyaBooking({
+    required String accelyaOfferToken,
+    required List<Passenger> passengers,
+    required String contactEmail,
+    required String contactPhone,
+    required String contactCountryCode,
+    required String bookingClass,
+    required double quotedTotal,
+    String? flightSnapshotJson,
+    bool isGuest = false,
+    bool deferCarltonPayment = false,
+  }) async {
+    if (passengers.isEmpty) {
+      throw Exception('Add passenger details before booking this flight.');
+    }
+
+    final adultCount =
+        passengers.where((p) => _amadeusPassengerType(p) == 0).length;
+    final childCount =
+        passengers.where((p) => _amadeusPassengerType(p) == 1).length;
+    final infantCount =
+        passengers.where((p) => _amadeusPassengerType(p) == 2).length;
+    final verified = await _remoteDatasource.accelyaVerify(
+      accelyaOfferToken: accelyaOfferToken,
+      adultCount: adultCount,
+      childCount: childCount,
+      infantCount: infantCount,
+    );
+    if (verified['priceChanged'] == true) {
+      throw Exception(
+          'The Accelya fare has changed. Search again and review the updated price.');
+    }
+
+    final verifiedToken = verified['accelyaOfferToken'];
+    final token = verifiedToken is String && verifiedToken.trim().isNotEmpty
+        ? verifiedToken
+        : accelyaOfferToken;
+    final accelyaPassengers = _accelyaPassengers(
+      offerToken: token,
+      passengers: passengers,
+    );
+    return _remoteDatasource.accelyaBook(
+      accelyaOfferToken: token,
+      passengers: accelyaPassengers,
+      contact: {
+        'email': contactEmail.trim(),
+        'phone': contactPhone.replaceAll(RegExp(r'[^0-9]'), ''),
+        'countryCode': _accelyaCountryCode(contactCountryCode, contactPhone),
+      },
+      bookingClass: bookingClass,
+      quotedTotal: quotedTotal,
+      flightSnapshotJson: flightSnapshotJson,
+      deferCarltonPayment: deferCarltonPayment,
+      isGuest: isGuest,
     );
   }
 
