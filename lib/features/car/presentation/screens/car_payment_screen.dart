@@ -61,7 +61,6 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
     List.generate(8, (_) => chars[random.nextInt(chars.length)]).join();
     return 'CL-CH-$suffix';
   }
-  String? _errorMessage;
   String? _paidPaymentIntentId;
   String? _paymentLast4;
 
@@ -574,21 +573,16 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
     final car = widget.car;
     final criteria = widget.criteria;
     if (car == null || criteria == null) {
-      setState(() {
-        _errorMessage = 'Car booking details are missing. Please try again.';
-      });
+      setState(() {});
       return;
     }
     if (_paidPaymentIntentId == null && Stripe.publishableKey.isEmpty) {
-      setState(() {
-        _errorMessage = 'Card payments are not configured on this device.';
-      });
+      setState(() {});
       return;
     }
 
     setState(() {
       _isProcessing = true;
-      _errorMessage = null;
     });
 
     try {
@@ -645,21 +639,15 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
           'last4': _paymentLast4,
         },
       );
-    } on StripeException catch (error) {
+    } on StripeException {
       if (mounted) {
         setState(() {
-          _errorMessage = error.error.localizedMessage ??
-              error.error.message ??
-              'Card payment could not be completed.';
         });
       }
     } catch (error) {
       if (mounted) {
         final message = error.toString().replaceFirst('Exception: ', '');
         setState(() {
-          _errorMessage = _paidPaymentIntentId == null
-              ? message
-              : 'Payment succeeded, but booking confirmation failed. Retry to finish without paying again. Payment reference: $_paidPaymentIntentId. $message';
         });
       }
     } finally {
