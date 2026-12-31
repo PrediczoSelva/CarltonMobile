@@ -7,6 +7,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import '../../domain/entities/cruise_booking_session.dart';
 import '../../domain/entities/cruise.dart';
+import '../../domain/entities/cruise_sailing_option.dart';
 
 class CruiseDetailsArgs {
   const CruiseDetailsArgs({
@@ -37,6 +38,7 @@ class CruiseDetailsScreen extends StatelessWidget {
     final dateFormat = cruise.departureDates.isNotEmpty
         ? cruise.departureDates.first
         : 'Date to be confirmed';
+    final itineraryDayLabel = cruise.itinerary.length == 1 ? 'day' : 'days';
 
     return Scaffold(
       appBar: AppBar(
@@ -129,10 +131,30 @@ class CruiseDetailsScreen extends StatelessWidget {
                       const Icon(Icons.check_circle_outlined,
                           size: 18, color: AppColors.success),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(highlight, style: AppTextStyles.bodyMedium)),
+                      Expanded(
+                          child:
+                              Text(highlight, style: AppTextStyles.bodyMedium)),
                     ],
                   ),
                 )),
+            const SizedBox(height: 16),
+          ],
+          Text(
+            'Detailed Sailing Schedule '
+            '(${cruise.itinerary.length} $itineraryDayLabel)',
+            style: AppTextStyles.h4,
+          ),
+          const SizedBox(height: 8),
+          if (cruise.itinerary.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Text(
+                'The detailed sailing schedule is currently unavailable.',
+                style: AppTextStyles.bodyMedium,
+              ),
+            )
+          else ...[
+            ...cruise.itinerary.map(_buildItineraryDay),
             const SizedBox(height: 16),
           ],
           if (cruise.inclusions.isNotEmpty) ...[
@@ -143,8 +165,8 @@ class CruiseDetailsScreen extends StatelessWidget {
               runSpacing: 8,
               children: cruise.inclusions
                   .map((inclusion) => Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: AppColors.surfaceVariant,
                           borderRadius: BorderRadius.circular(999),
@@ -178,4 +200,107 @@ class CruiseDetailsScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildItineraryDay(CruiseItineraryDay day) {
+    final place = day.port.isNotEmpty ? day.port : 'At sea';
+    final country = day.country.trim();
+    final timings = [
+      if (day.arrives.trim().isNotEmpty) 'Arrives ${day.arrives}',
+      if (day.departs.trim().isNotEmpty) 'Departs ${day.departs}',
+    ].join(' · ');
+    final coordinates = _coordinates(day.latitude, day.longitude);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        leading: CircleAvatar(
+          backgroundColor: AppColors.surfaceVariant,
+          child: Text(
+            '${day.day}',
+            style: AppTextStyles.bodyMedium.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        title: Text('Day ${day.day} · $place'),
+        subtitle: Text([
+          if (country.isNotEmpty) country,
+          if (timings.isNotEmpty) timings,
+        ].join(' · ')),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          if (day.portImageUrl?.isNotEmpty == true) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                day.portImageUrl!,
+                width: double.infinity,
+                height: 160,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (day.activity.isNotEmpty) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(day.activity, style: AppTextStyles.bodyMedium),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (day.portSummary?.isNotEmpty == true) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(day.portSummary!, style: AppTextStyles.bodySmall),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (day.highlights.isNotEmpty) ...[
+            for (final highlight in day.highlights)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline,
+                      size: 18,
+                      color: AppColors.success,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(highlight, style: AppTextStyles.bodySmall),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          if (day.unlocode?.isNotEmpty == true || coordinates.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                [
+                  if (day.unlocode?.isNotEmpty == true) day.unlocode!,
+                  if (coordinates.isNotEmpty) coordinates,
+                ].join(' · '),
+                style: AppTextStyles.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  String _coordinates(String? latitude, String? longitude) {
+    final lat = double.tryParse(latitude ?? '');
+    final lon = double.tryParse(longitude ?? '');
+    if (lat == null || lon == null) return '';
+    return '${lat.toStringAsFixed(2)}, ${lon.toStringAsFixed(2)}';
+  }
 }
