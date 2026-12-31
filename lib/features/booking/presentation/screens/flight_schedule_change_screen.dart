@@ -206,7 +206,7 @@ class _FlightScheduleChangeScreenState
         origin: _fromController.text.trim(),
         destination: _toController.text.trim(),
         departureDate: _newDepartureDate!,
-        passengers: widget.booking.passengers.length > 0
+        passengers: widget.booking.passengers.isNotEmpty
             ? widget.booking.passengers.length
             : 1,
         tripType: 'one-way',
@@ -242,17 +242,16 @@ class _FlightScheduleChangeScreenState
       final response = await _apiClient.post<dynamic>(
         '/bookings/${widget.booking.id}/exchange-quote',
         data: {
-          'amadeusNewFlightNumber': flight.flightCode
-              .split(RegExp(r'\s*→\s*'))
-              .first
-              .trim(),
+          'amadeusNewFlightNumber':
+              flight.flightCode.split(RegExp(r'\s*→\s*')).first.trim(),
           'amadeusNewDepartureDate': flight.departureTime.toIso8601String(),
         },
       );
-      if (mounted)
+      if (mounted) {
         setState(() => _quote = response.data is Map
             ? Map<String, dynamic>.from(response.data)
             : null);
+      }
     } on DioException catch (error) {
       if (mounted) {
         final message = error.response?.data is Map
@@ -288,10 +287,8 @@ class _FlightScheduleChangeScreenState
         'price': totalDue,
         'departure': flight.origin,
         'destination': flight.destination,
-        'flightNumber': flight.flightCode
-            .split(RegExp(r'\s*→\s*'))
-            .first
-            .trim(),
+        'flightNumber':
+            flight.flightCode.split(RegExp(r'\s*→\s*')).first.trim(),
         'newDepartureTime': flight.departureTime.toIso8601String(),
         'newArrivalTime': flight.arrivalTime.toIso8601String(),
         'reason': 'Customer requested schedule change',
@@ -316,8 +313,9 @@ class _FlightScheduleChangeScreenState
             message ?? 'Payment or flight change failed. Please try again.');
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showMessage('Payment or flight change failed. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _confirming = false);
     }
@@ -457,11 +455,11 @@ class _FlightScheduleChangeScreenState
           onTap: () => _selectFlight(flight),
           leading: Icon(selected ? Icons.check_circle : Icons.flight,
               color: AppColors.primary),
-          title: Text('${flight.airline} · ${_cleanFlightCode(flight.flightCode)}'),
+          title: Text(
+              '${flight.airline} · ${_cleanFlightCode(flight.flightCode)}'),
           subtitle: Text(
               '${DateFormat('dd MMM, HH:mm').format(flight.departureTime)}  →  ${DateFormat('HH:mm').format(flight.arrivalTime)}\n${flight.origin} → ${flight.destination}'),
-          trailing: Text(
-              _formatPrice(flight.price, flight.currency),
+          trailing: Text(_formatPrice(flight.price, flight.currency),
               style: AppTextStyles.price),
         ),
       );
