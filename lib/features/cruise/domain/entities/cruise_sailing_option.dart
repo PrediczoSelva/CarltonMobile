@@ -73,6 +73,11 @@ class CruiseItineraryDay {
     required this.departs,
     required this.activity,
     required this.highlights,
+    this.unlocode,
+    this.latitude,
+    this.longitude,
+    this.portSummary,
+    this.portImageUrl,
   });
 
   final int day;
@@ -82,6 +87,11 @@ class CruiseItineraryDay {
   final String departs;
   final String activity;
   final List<String> highlights;
+  final String? unlocode;
+  final String? latitude;
+  final String? longitude;
+  final String? portSummary;
+  final String? portImageUrl;
 
   factory CruiseItineraryDay.fromJson(Map<String, dynamic> json) {
     dynamic value(String camel, String pascal) => json[camel] ?? json[pascal];
@@ -96,6 +106,11 @@ class CruiseItineraryDay {
       highlights: rawHighlights is List
           ? rawHighlights.map((item) => '$item').toList(growable: false)
           : const [],
+      unlocode: value('unlocode', 'Unlocode')?.toString(),
+      latitude: value('latitude', 'Latitude')?.toString(),
+      longitude: value('longitude', 'Longitude')?.toString(),
+      portSummary: value('portSummary', 'PortSummary')?.toString(),
+      portImageUrl: value('portImageUrl', 'PortImageUrl')?.toString(),
     );
   }
 }
