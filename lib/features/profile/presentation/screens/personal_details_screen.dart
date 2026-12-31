@@ -59,9 +59,8 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
     String email = '—';
     if (authState is AuthAuthenticated) {
       name = authState.user.name.isNotEmpty ? authState.user.name : '—';
-      email = authState.user.username.isNotEmpty
-          ? authState.user.username
-          : '—';
+      email =
+          authState.user.username.isNotEmpty ? authState.user.username : '—';
     }
 
     if (_profile != null) {
@@ -87,7 +86,8 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary))
           : _error != null
               ? Center(
                   child: Padding(
@@ -117,18 +117,17 @@ class _PersonalDetailsScreenState extends State<PersonalDetailsScreen> {
                       _DetailRow(label: 'Email', value: email),
                       _DetailRow(
                         label: 'Phone Number',
-                        value: _profile?['phone'] as String? ??
-                            '+94 77 123 4567',
+                        value:
+                            _profile?['phone'] as String? ?? '+94 77 123 4567',
                       ),
                       _DetailRow(
                         label: 'Nationality',
-                        value: _profile?['nationality'] as String? ??
-                            'Sri Lankan',
+                        value:
+                            _profile?['nationality'] as String? ?? 'Sri Lankan',
                       ),
                       _DetailRow(
                         label: 'Date of Birth',
-                        value: _formatDate(
-                            _profile?['dateOfBirth'] as String?),
+                        value: _formatDate(_profile?['dateOfBirth'] as String?),
                       ),
                       _DetailRow(
                         label: 'Passport Number',
