@@ -152,7 +152,7 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
       origin: widget.booking.flight.origin,
       destination: widget.booking.flight.destination,
       departureDate: _scheduleChange.newDepartureTime,
-      passengers: widget.booking.passengers.length > 0
+      passengers: widget.booking.passengers.isNotEmpty
           ? widget.booking.passengers.length
           : 1,
       tripType: 'one-way',
@@ -208,7 +208,6 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
     }
 
     final change = _scheduleChange;
-    if (change == null) return const SizedBox.shrink();
 
     final dateFmt = DateFormat('EEE, dd MMM yyyy');
     final timeFmt = DateFormat('HH:mm');
