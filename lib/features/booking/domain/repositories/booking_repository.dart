@@ -88,6 +88,19 @@ abstract class BookingRepository {
     bool deferCarltonPayment = false,
   });
 
+  Future<Booking> createAccelyaBooking({
+    required String accelyaOfferToken,
+    required List<Passenger> passengers,
+    required String contactEmail,
+    required String contactPhone,
+    required String contactCountryCode,
+    required String bookingClass,
+    required double quotedTotal,
+    String? flightSnapshotJson,
+    bool isGuest = false,
+    bool deferCarltonPayment = false,
+  });
+
   Future<TravelportVerifyResponse> travelportVerify({
     required String fareKey,
     required int adults,
