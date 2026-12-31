@@ -25,7 +25,7 @@ class ETicketPdfGenerator {
                 children: [
                   pw.Text(
                     ticket.airline.isEmpty ? 'E-TICKET' : ticket.airline,
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                       fontSize: 28,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColor(0.0, 0.35, 0.7),
@@ -42,7 +42,7 @@ class ETicketPdfGenerator {
                     ),
                     child: pw.Text(
                       'E-TICKET',
-                      style: pw.TextStyle(
+                      style: const pw.TextStyle(
                         fontSize: 14,
                         fontWeight: pw.FontWeight.bold,
                       ),
@@ -54,9 +54,10 @@ class ETicketPdfGenerator {
               pw.Container(
                 padding: const pw.EdgeInsets.all(16),
                 decoration: pw.BoxDecoration(
-                  color: PdfColor(0.96, 0.96, 0.96),
+                  color: const PdfColor(0.96, 0.96, 0.96),
                   borderRadius: pw.BorderRadius.circular(8),
-                  border: pw.Border.all(color: PdfColor(0.85, 0.85, 0.85)),
+                  border:
+                      pw.Border.all(color: const PdfColor(0.85, 0.85, 0.85)),
                 ),
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -66,7 +67,7 @@ class ETicketPdfGenerator {
                       children: [
                         pw.Text(
                           'Passenger',
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                             fontSize: 10,
                             color: PdfColors.grey,
                           ),
@@ -74,7 +75,7 @@ class ETicketPdfGenerator {
                         pw.SizedBox(height: 4),
                         pw.Text(
                           ticket.passengerName,
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
                           ),
@@ -86,7 +87,7 @@ class ETicketPdfGenerator {
                       children: [
                         pw.Text(
                           'PNR',
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                             fontSize: 10,
                             color: PdfColors.grey,
                           ),
@@ -94,7 +95,7 @@ class ETicketPdfGenerator {
                         pw.SizedBox(height: 4),
                         pw.Text(
                           ticket.pnr,
-                          style: pw.TextStyle(
+                          style: const pw.TextStyle(
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold,
                             color: PdfColor(0.0, 0.35, 0.7),
@@ -111,7 +112,7 @@ class ETicketPdfGenerator {
                   children: [
                     pw.Text(
                       'Ticket Number: ',
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
                     ),
                     pw.Text(ticket.ticketNumber),
                   ],
@@ -121,7 +122,7 @@ class ETicketPdfGenerator {
                   children: [
                     pw.Text(
                       'Issue Date: ',
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+                      style: const pw.TextStyle(fontWeight: pw.FontWeight.bold),
                     ),
                     pw.Text(ticket.issueDate),
                   ],
@@ -130,7 +131,7 @@ class ETicketPdfGenerator {
               ],
               pw.Text(
                 'Itinerary',
-                style: pw.TextStyle(
+                style: const pw.TextStyle(
                   fontSize: 18,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColor(0.0, 0.35, 0.7),
@@ -139,10 +140,11 @@ class ETicketPdfGenerator {
               pw.SizedBox(height: 12),
               ...ticket.segments.map((segment) {
                 return pw.Container(
-                  margin: pw.EdgeInsets.only(bottom: 16),
+                  margin: const pw.EdgeInsets.only(bottom: 16),
                   padding: const pw.EdgeInsets.all(16),
                   decoration: pw.BoxDecoration(
-                    border: pw.Border.all(color: PdfColor(0.85, 0.85, 0.85)),
+                    border:
+                        pw.Border.all(color: const PdfColor(0.85, 0.85, 0.85)),
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Column(
@@ -155,7 +157,7 @@ class ETicketPdfGenerator {
                             segment.airline?.isNotEmpty == true
                                 ? segment.airline!
                                 : ticket.airline,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                               fontSize: 14,
                               fontWeight: pw.FontWeight.bold,
                             ),
@@ -163,7 +165,7 @@ class ETicketPdfGenerator {
                           if (segment.ticketNumber.isNotEmpty)
                             pw.Text(
                               segment.ticketNumber,
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                 fontSize: 12,
                                 color: PdfColor(0.0, 0.35, 0.7),
                                 fontWeight: pw.FontWeight.bold,
@@ -176,7 +178,7 @@ class ETicketPdfGenerator {
                         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
                           _segmentCell(segment.origin, 'From'),
-                          pw.Text('→', style: pw.TextStyle(fontSize: 24)),
+                          pw.Text('→', style: const pw.TextStyle(fontSize: 24)),
                           _segmentCell(segment.destination, 'To'),
                         ],
                       ),
@@ -195,13 +197,13 @@ class ETicketPdfGenerator {
                     ],
                   ),
                 );
-              }).toList(),
+              }),
               pw.SizedBox(height: 24),
               if (ticket.totalAmount != null && ticket.currency != null)
                 pw.Container(
                   padding: const pw.EdgeInsets.all(16),
                   decoration: pw.BoxDecoration(
-                    color: PdfColor(0.0, 0.35, 0.7),
+                    color: const PdfColor(0.0, 0.35, 0.7),
                     borderRadius: pw.BorderRadius.circular(8),
                   ),
                   child: pw.Row(
@@ -209,14 +211,14 @@ class ETicketPdfGenerator {
                     children: [
                       pw.Text(
                         'Total Paid',
-                        style: pw.TextStyle(
+                        style: const pw.TextStyle(
                           color: PdfColors.white,
                           fontSize: 14,
                         ),
                       ),
                       pw.Text(
                         '£${ticket.totalAmount!.toStringAsFixed(2)}',
-                        style: pw.TextStyle(
+                        style: const pw.TextStyle(
                           color: PdfColors.white,
                           fontSize: 16,
                           fontWeight: pw.FontWeight.bold,
@@ -229,7 +231,7 @@ class ETicketPdfGenerator {
               pw.Center(
                 child: pw.Text(
                   'This is an electronic ticket. Please present a valid photo ID at the airport.',
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                     fontSize: 10,
                     color: PdfColors.grey,
                   ),
@@ -252,7 +254,7 @@ class ETicketPdfGenerator {
       children: [
         pw.Text(
           label,
-          style: pw.TextStyle(
+          style: const pw.TextStyle(
             fontSize: 9,
             color: PdfColors.grey,
           ),
@@ -260,7 +262,7 @@ class ETicketPdfGenerator {
         pw.SizedBox(height: 2),
         pw.Text(
           value,
-          style: pw.TextStyle(
+          style: const pw.TextStyle(
             fontSize: 12,
             fontWeight: pw.FontWeight.bold,
           ),
