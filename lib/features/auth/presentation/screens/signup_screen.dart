@@ -25,7 +25,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _agreeToTerms = false;
-  bool _isLoading = false;
   DateTime? _selectedDate;
 
   @override
