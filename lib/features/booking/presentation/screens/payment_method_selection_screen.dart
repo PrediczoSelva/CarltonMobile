@@ -12,10 +12,12 @@ class PaymentMethodSelectionScreen extends StatefulWidget {
   const PaymentMethodSelectionScreen({super.key});
 
   @override
-  State<PaymentMethodSelectionScreen> createState() => _PaymentMethodSelectionScreenState();
+  State<PaymentMethodSelectionScreen> createState() =>
+      _PaymentMethodSelectionScreenState();
 }
 
-class _PaymentMethodSelectionScreenState extends State<PaymentMethodSelectionScreen> {
+class _PaymentMethodSelectionScreenState
+    extends State<PaymentMethodSelectionScreen> {
   String? _selectedMethod;
 
   static const _methods = [
@@ -120,7 +122,9 @@ class _PaymentMethodSelectionScreenState extends State<PaymentMethodSelectionScr
           ..._methods.map(
             (method) => RadioListTile<String>(
               value: method.id,
+              // ignore: deprecated_member_use
               groupValue: _selectedMethod,
+              // ignore: deprecated_member_use
               onChanged: (value) => setState(() => _selectedMethod = value),
               title: Row(
                 children: [
@@ -130,7 +134,7 @@ class _PaymentMethodSelectionScreenState extends State<PaymentMethodSelectionScr
                 ],
               ),
               secondary: _selectedMethod == method.id
-                  ? Icon(Icons.check_circle, color: AppColors.accent)
+                  ? const Icon(Icons.check_circle, color: AppColors.accent)
                   : null,
             ),
           ),
@@ -146,7 +150,8 @@ class _PaymentMethodSelectionScreenState extends State<PaymentMethodSelectionScr
 }
 
 class _PaymentMethod {
-  const _PaymentMethod({required this.id, required this.title, required this.icon});
+  const _PaymentMethod(
+      {required this.id, required this.title, required this.icon});
 
   final String id;
   final String title;
