@@ -24,7 +24,8 @@ Map<String, dynamic> cruiseBookingPayload(CruiseBookingSession session) {
     'children': 0,
     'cabinsCount': session.cabinsCount,
     'guests': session.guestDetails.toJson(),
-    'selectedAddons': <Map<String, dynamic>>[],
+    'selectedAddons':
+        session.selectedAddons.map((addon) => addon.toJson()).toList(),
     'expectedAmount': session.totalPrice,
     'currency': 'GBP',
     'paymentMethod': session.paymentMethod,
