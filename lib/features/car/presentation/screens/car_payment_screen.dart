@@ -58,9 +58,10 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     final random = Random();
     final suffix =
-    List.generate(8, (_) => chars[random.nextInt(chars.length)]).join();
+        List.generate(8, (_) => chars[random.nextInt(chars.length)]).join();
     return 'CL-CH-$suffix';
   }
+
   String? _paidPaymentIntentId;
   String? _paymentLast4;
 
@@ -123,8 +124,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
               label: retryOnly
                   ? 'Retry booking (payment received)'
                   : isCrypto
-                  ? 'Pay £${total.toStringAsFixed(2)} with Crypto'
-                  : 'Pay £${total.toStringAsFixed(2)}',
+                      ? 'Pay £${total.toStringAsFixed(2)} with Crypto'
+                      : 'Pay £${total.toStringAsFixed(2)}',
               isLoading: _isProcessing,
               onPressed: _pay,
             ),
@@ -155,8 +156,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
             Expanded(
               child: Text(
                 'Your crypto payment was received, but the booking could not '
-                    'be confirmed yet. Tap the button below to try again. You '
-                    'will not be charged twice.',
+                'be confirmed yet. Tap the button below to try again. You '
+                'will not be charged twice.',
                 style: AppTextStyles.bodyMedium,
               ),
             ),
@@ -183,7 +184,7 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
                   const SizedBox(height: 6),
                   Text(
                     'You will be taken to a secure CoinGate page to choose your '
-                        'coin and complete the payment.',
+                    'coin and complete the payment.',
                     style: AppTextStyles.bodySmall,
                   ),
                 ],
@@ -210,18 +211,18 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 12),
-              _field(
-                _cardNumberController,
-                'Card number',
-                keyboardType: TextInputType.number,
-                formatters: [CardNumberInputFormatter()],
-                validator: _validateCardNumber,
-              ),
+            _field(
+              _cardNumberController,
+              'Card number',
+              keyboardType: TextInputType.number,
+              formatters: [CardNumberInputFormatter()],
+              validator: _validateCardNumber,
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child:                   _field(
+                  child: _field(
                     _expiryController,
                     'Expiry (MM/YY)',
                     keyboardType: TextInputType.number,
@@ -271,14 +272,14 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
   }
 
   Widget _field(
-      TextEditingController controller,
-      String label, {
-        TextInputType? keyboardType,
-        List<TextInputFormatter>? formatters,
-        String? Function(String?)? validator,
-        bool obscureText = false,
-        TextCapitalization textCapitalization = TextCapitalization.none,
-      }) {
+    TextEditingController controller,
+    String label, {
+    TextInputType? keyboardType,
+    List<TextInputFormatter>? formatters,
+    String? Function(String?)? validator,
+    bool obscureText = false,
+    TextCapitalization textCapitalization = TextCapitalization.none,
+  }) {
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
@@ -287,8 +288,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       textCapitalization: textCapitalization,
       decoration: InputDecoration(labelText: label),
       validator: validator ??
-              (value) =>
-          value == null || value.trim().isEmpty ? 'Enter $label' : null,
+          (value) =>
+              value == null || value.trim().isEmpty ? 'Enter $label' : null,
     );
   }
 
@@ -377,8 +378,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       return;
     }
 
-  if (!(_formKey.currentState?.validate() ?? false)) return;
-  await _processCardPayment();
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    await _processCardPayment();
   }
 
   Future<void> _payWithCrypto() async {
@@ -395,7 +396,7 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
 
     final car = widget.car;
     final summary =
-    car == null ? 'Carlton car rental' : 'Carlton car rental (${car.name})';
+        car == null ? 'Carlton car rental' : 'Carlton car rental (${car.name})';
 
     final result = await Navigator.of(context).push<CoinGateCheckoutResult>(
       MaterialPageRoute(
@@ -433,15 +434,16 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       final session = getIt<BookingSession>();
       session.paymentMethod = 'crypto';
       final reference = saved['reference']?.toString();
-      session.bookingReference =
-      (reference == null || reference.isEmpty) ? _bookingReference : reference;
+      session.bookingReference = (reference == null || reference.isEmpty)
+          ? _bookingReference
+          : reference;
 
       if (saved['supplierBookingPending'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
                 'Payment received. The rental company has not confirmed the '
-                    'reservation yet, our team will follow up.'),
+                'reservation yet, our team will follow up.'),
             duration: Duration(seconds: 6),
           ),
         );
@@ -475,7 +477,6 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
     }
   }
 
-
   Future<Map<String, dynamic>> _createBookingWithRetry(
       Map<String, dynamic> payload) async {
     const maxAttempts = 6;
@@ -485,7 +486,7 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       } catch (e) {
         final message = e.toString().replaceFirst('Exception: ', '');
         final stillPending =
-        message.toLowerCase().contains('not been completed');
+            message.toLowerCase().contains('not been completed');
         if (!stillPending || attempt >= maxAttempts) {
           throw Exception(message);
         }
@@ -525,7 +526,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
 
     final pickup = criteria?.pickupLocation ?? '';
     final sameDropoff = criteria?.sameDropoff ?? true;
-    final dropoff = sameDropoff ? pickup : (criteria?.dropoffLocation ?? pickup);
+    final dropoff =
+        sameDropoff ? pickup : (criteria?.dropoffLocation ?? pickup);
 
     return {
       'reference': _bookingReference,
@@ -544,8 +546,10 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
         'pickupLocation': pickup,
         'dropoffLocation': dropoff,
         'sameDropoff': sameDropoff,
-        if (criteria != null) 'pickupDate': dateFormat.format(criteria.pickupDate),
-        if (criteria != null) 'returnDate': dateFormat.format(criteria.returnDate),
+        if (criteria != null)
+          'pickupDate': dateFormat.format(criteria.pickupDate),
+        if (criteria != null)
+          'returnDate': dateFormat.format(criteria.returnDate),
         'pickupTime': criteria?.pickupTime,
         'returnTime': criteria?.returnTime,
         'driverAge': criteria?.driverAge,
@@ -560,11 +564,11 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       },
       'extras': widget.extras
           .map((name) => {
-        'id': name,
-        'name': name,
-        'price': 0,
-        'quantity': 1,
-      })
+                'id': name,
+                'name': name,
+                'price': 0,
+                'quantity': 1,
+              })
           .toList(),
     };
   }
@@ -629,7 +633,7 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       }
 
       final booking = await _repository.createBooking(
-        _bookingRequest(car, criteria, paymentIntentId!),
+        _bookingRequest(car, criteria, paymentIntentId),
       );
       if (!mounted) return;
       await context.push(
@@ -641,13 +645,11 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       );
     } on StripeException {
       if (mounted) {
-        setState(() {
-        });
+        setState(() {});
       }
     } catch (_) {
       if (mounted) {
-        setState(() {
-        });
+        setState(() {});
       }
     } finally {
       if (mounted) setState(() => _isProcessing = false);
