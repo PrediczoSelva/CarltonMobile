@@ -379,24 +379,8 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       return;
     }
 
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _isProcessing = true);
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
-
-    final session = getIt<BookingSession>();
-    session.paymentMethod = 'card';
-    session.bookingReference = null; // confirmation then makes its own CAR-… ref
-    await context.push('/car-search/confirmation', extra: {
-      'car': widget.car,
-      'criteria': widget.criteria,
-      'total': widget.total,
-      'extras': widget.extras,
-      'guest': widget.guest,
-      'last4': _cardNumberController.text
-          .substring(_cardNumberController.text.length - 4),
-    });
-    if (mounted) setState(() => _isProcessing = false);
+  if (!(_formKey.currentState?.validate() ?? false)) return;
+  await _processCardPayment();
   }
 
   Future<void> _payWithCrypto() async {
@@ -467,6 +451,7 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
 
       _paidCrypto = null;
       await context.push('/car-search/confirmation', extra: {
+        'booking': saved,
         'car': widget.car,
         'criteria': widget.criteria,
         'total': widget.total,
@@ -584,6 +569,104 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
       })
           .toList(),
     };
+  }
+
+  Future<void> _processCardPayment() async {
+    final car = widget.car;
+    final criteria = widget.criteria;
+    if (car == null || criteria == null) {
+      setState(() {
+        _errorMessage = 'Car booking details are missing. Please try again.';
+      });
+      return;
+    }
+    if (_paidPaymentIntentId == null && Stripe.publishableKey.isEmpty) {
+      setState(() {
+        _errorMessage = 'Card payments are not configured on this device.';
+      });
+      return;
+    }
+
+    setState(() {
+      _isProcessing = true;
+      _errorMessage = null;
+    });
+
+    try {
+      var paymentIntentId = _paidPaymentIntentId;
+      if (paymentIntentId == null) {
+        final clientSecret = await _repository.createPaymentIntent(
+          vehicleId: car.id,
+          amount: widget.total ?? car.dailyPrice * criteria.rentalDays,
+          guestEmail: widget.guest['email'] ?? '',
+        );
+        final cardNumber =
+            _cardNumberController.text.replaceAll(RegExp(r'\D'), '');
+        final expiry = _expiryController.text.split('/');
+        await Stripe.instance.dangerouslyUpdateCardDetails(
+          CardDetails(
+            number: cardNumber,
+            expirationMonth: int.parse(expiry[0]),
+            expirationYear: 2000 + int.parse(expiry[1]),
+            cvc: _cvvController.text,
+          ),
+        );
+        final paymentIntent = await Stripe.instance.confirmPayment(
+          paymentIntentClientSecret: clientSecret,
+          data: PaymentMethodParams.card(
+            paymentMethodData: PaymentMethodData(
+              billingDetails: BillingDetails(
+                name: _nameController.text.trim(),
+                email: widget.guest['email'],
+                phone: widget.guest['phone'],
+              ),
+            ),
+          ),
+        );
+        if (paymentIntent.status != PaymentIntentsStatus.Succeeded) {
+          throw StateError('Card payment was not completed.');
+        }
+        paymentIntentId = paymentIntent.id;
+        if (mounted) {
+          setState(() {
+            _paymentLast4 = cardNumber.substring(cardNumber.length - 4);
+            _paidPaymentIntentId = paymentIntentId;
+          });
+        }
+      }
+
+      final booking = await _repository.createBooking(
+        _bookingRequest(car, criteria, paymentIntentId!),
+      );
+      if (!mounted) return;
+      setState(() => _bookingConfirmed = true);
+      await context.push(
+        '/car-search/confirmation',
+        extra: {
+          'booking': booking,
+          'last4': _paymentLast4,
+        },
+      );
+    } on StripeException catch (error) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = error.error.localizedMessage ??
+              error.error.message ??
+              'Card payment could not be completed.';
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        final message = error.toString().replaceFirst('Exception: ', '');
+        setState(() {
+          _errorMessage = _paidPaymentIntentId == null
+              ? message
+              : 'Payment succeeded, but booking confirmation failed. Retry to finish without paying again. Payment reference: $_paidPaymentIntentId. $message';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
+    }
   }
 
   Map<String, dynamic> _bookingRequest(
