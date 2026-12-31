@@ -61,7 +61,6 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
     List.generate(8, (_) => chars[random.nextInt(chars.length)]).join();
     return 'CL-CH-$suffix';
   }
-  bool _bookingConfirmed = false;
   String? _errorMessage;
   String? _paidPaymentIntentId;
   String? _paymentLast4;
@@ -639,7 +638,6 @@ class _CarPaymentScreenState extends State<CarPaymentScreen> {
         _bookingRequest(car, criteria, paymentIntentId!),
       );
       if (!mounted) return;
-      setState(() => _bookingConfirmed = true);
       await context.push(
         '/car-search/confirmation',
         extra: {
