@@ -547,7 +547,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Listener(
                     onPointerSignal: _handleTabPointerSignal,
                     child: ScrollConfiguration(
-                      behavior: MaterialScrollBehavior().copyWith(
+                      behavior: const MaterialScrollBehavior().copyWith(
                         dragDevices: {
                           PointerDeviceKind.touch,
                           PointerDeviceKind.mouse,
@@ -631,7 +631,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final controller = _tabScrollController;
-    final itemWidth = 130.0;
+    const itemWidth = 130.0;
     const separatorWidth = 8.0;
     final itemStart = index * (itemWidth + separatorWidth);
     final itemEnd = itemStart + itemWidth;
@@ -711,7 +711,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Listener(
                     onPointerSignal: _handleTrendingPointerSignal,
                     child: ScrollConfiguration(
-                      behavior: MaterialScrollBehavior().copyWith(
+                      behavior: const MaterialScrollBehavior().copyWith(
                         dragDevices: {
                           PointerDeviceKind.touch,
                           PointerDeviceKind.mouse,
@@ -781,7 +781,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Listener(
                     onPointerSignal: _handlePromotionalPointerSignal,
                     child: ScrollConfiguration(
-                      behavior: MaterialScrollBehavior().copyWith(
+                      behavior: const MaterialScrollBehavior().copyWith(
                         dragDevices: {
                           PointerDeviceKind.touch,
                           PointerDeviceKind.mouse,
@@ -863,10 +863,10 @@ class _HomeScreenState extends State<HomeScreen> {
           TextField(
             readOnly: true,
             onTap: () => context.push('/flights/search?tab=hotels'),
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'Search hotels',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: const Icon(Icons.tune),
+              prefixIcon: Icon(Icons.search),
+              suffixIcon: Icon(Icons.tune),
             ),
           ),
           const SizedBox(height: 24),
@@ -905,10 +905,10 @@ class _HomeScreenState extends State<HomeScreen> {
           TextField(
             readOnly: true,
             onTap: () => context.push('/flights/search?tab=cars'),
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               hintText: 'Search cars',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: const Icon(Icons.tune),
+              prefixIcon: Icon(Icons.search),
+              suffixIcon: Icon(Icons.tune),
             ),
           ),
           const SizedBox(height: 24),
@@ -948,10 +948,10 @@ class _HomeScreenState extends State<HomeScreen> {
         TextField(
           readOnly: true,
           onTap: () => context.push('/flights/search?tab=cruise'),
-          decoration: InputDecoration(
+          decoration: const InputDecoration(
             hintText: 'Search cruises',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: const Icon(Icons.tune),
+            prefixIcon: Icon(Icons.search),
+            suffixIcon: Icon(Icons.tune),
           ),
         ),
         const SizedBox(height: 24),
@@ -1105,12 +1105,13 @@ class _SuggestedHotelCardState extends State<_SuggestedHotelCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _isHovered
-                ? AppColors.accent.withOpacity(0.45)
+                ? AppColors.accent.withValues(alpha: 0.45)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(_isHovered ? 0.17 : 0.09),
+              color:
+                  AppColors.primary.withValues(alpha: _isHovered ? 0.17 : 0.09),
               blurRadius: _isHovered ? 28 : 16,
               offset: Offset(0, _isHovered ? 12 : 7),
             ),
@@ -1173,7 +1174,7 @@ class _SuggestedHotelCardState extends State<_SuggestedHotelCard> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withOpacity(0.18),
+                          color: AppColors.accent.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -1196,7 +1197,7 @@ class _SuggestedHotelCardState extends State<_SuggestedHotelCard> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined,
+                      const Icon(Icons.location_on_outlined,
                           size: 16, color: AppColors.textSecondary),
                       const SizedBox(width: 6),
                       Expanded(
@@ -1280,12 +1281,13 @@ class _SuggestedFlightCardState extends State<_SuggestedFlightCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _isHovered
-                ? AppColors.accent.withOpacity(0.45)
+                ? AppColors.accent.withValues(alpha: 0.45)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(_isHovered ? 0.17 : 0.09),
+              color:
+                  AppColors.primary.withValues(alpha: _isHovered ? 0.17 : 0.09),
               blurRadius: _isHovered ? 28 : 16,
               offset: Offset(0, _isHovered ? 12 : 7),
             ),
@@ -1352,7 +1354,7 @@ class _SuggestedFlightCardState extends State<_SuggestedFlightCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withOpacity(0.18),
+                          color: AppColors.accent.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -1521,12 +1523,13 @@ class _SuggestedCruiseCardState extends State<_SuggestedCruiseCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _isHovered
-                ? AppColors.accent.withOpacity(0.45)
+                ? AppColors.accent.withValues(alpha: 0.45)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(_isHovered ? 0.17 : 0.09),
+              color:
+                  AppColors.primary.withValues(alpha: _isHovered ? 0.17 : 0.09),
               blurRadius: _isHovered ? 28 : 16,
               offset: Offset(0, _isHovered ? 12 : 7),
             ),
@@ -1595,7 +1598,7 @@ class _SuggestedCruiseCardState extends State<_SuggestedCruiseCard> {
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.accent.withOpacity(0.18),
+                              color: AppColors.accent.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
@@ -1611,7 +1614,7 @@ class _SuggestedCruiseCardState extends State<_SuggestedCruiseCard> {
                       const SizedBox(height: 6),
                       Row(
                         children: [
-                          Icon(Icons.location_on_outlined,
+                          const Icon(Icons.location_on_outlined,
                               size: 16, color: AppColors.textSecondary),
                           const SizedBox(width: 6),
                           Expanded(
@@ -1627,7 +1630,7 @@ class _SuggestedCruiseCardState extends State<_SuggestedCruiseCard> {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          Icon(Icons.calendar_today_outlined,
+                          const Icon(Icons.calendar_today_outlined,
                               size: 16, color: AppColors.textSecondary),
                           const SizedBox(width: 6),
                           Text(
@@ -1705,12 +1708,13 @@ class _SuggestedCarCardState extends State<_SuggestedCarCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _isHovered
-                ? AppColors.accent.withOpacity(0.45)
+                ? AppColors.accent.withValues(alpha: 0.45)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(_isHovered ? 0.17 : 0.09),
+              color:
+                  AppColors.primary.withValues(alpha: _isHovered ? 0.17 : 0.09),
               blurRadius: _isHovered ? 28 : 16,
               offset: const Offset(0, 12),
             ),
@@ -1795,7 +1799,7 @@ class _SuggestedCarCardState extends State<_SuggestedCarCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withOpacity(0.18),
+                          color: AppColors.accent.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
@@ -2108,7 +2112,7 @@ class _PromotionalUpdateCardState extends State<_PromotionalUpdateCard> {
                     borderRadius: BorderRadius.circular(999),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.25),
+                        color: Colors.black.withValues(alpha: 0.25),
                         blurRadius: 6,
                         offset: const Offset(0, 2),
                       ),
@@ -2289,7 +2293,8 @@ class _LocalWeatherCard extends StatelessWidget {
                     width: 68,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(isNow ? 0.22 : 0.10),
+                      color:
+                          Colors.white.withValues(alpha: isNow ? 0.22 : 0.10),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -2317,7 +2322,7 @@ class _LocalWeatherCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Container(
-              color: Colors.black.withOpacity(0.18),
+              color: Colors.black.withValues(alpha: 0.18),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
