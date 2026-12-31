@@ -221,8 +221,9 @@ class FlightRemoteDatasourceImpl implements FlightRemoteDatasource {
       final response = await _apiClient.get<dynamic>('$_basePath/$id');
       if (response.data == null) return null;
       final list = _extractList(response.data);
-      if (list.isNotEmpty)
+      if (list.isNotEmpty) {
         return Flight.fromJson(list.first as Map<String, dynamic>);
+      }
       if (response.data is Map<String, dynamic>) {
         return Flight.fromJson(response.data as Map<String, dynamic>);
       }
