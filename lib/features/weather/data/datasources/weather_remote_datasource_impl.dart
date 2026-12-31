@@ -309,8 +309,7 @@ class WeatherRemoteDatasourceImpl implements WeatherRemoteDatasource {
     final matching = totals[dayKey];
     if (matching != null) {
       // Divide by the number of hourly samples that fell on the target day.
-      final count =
-          times.where((t) => '${t}'.split('T').first == dayKey).length;
+      final count = times.where((t) => '$t'.split('T').first == dayKey).length;
       if (count > 0) return (matching / count).round();
     }
 
@@ -352,7 +351,7 @@ class WeatherRemoteDatasourceImpl implements WeatherRemoteDatasource {
     final match = RegExp(r'\(([A-Za-z]{3})\)').firstMatch(input);
     if (match != null) return match.group(1)!.toUpperCase();
     final bare = RegExp(r'^([A-Za-z]{3})$').firstMatch(input.trim());
-    return bare != null ? bare.group(1)!.toUpperCase() : null;
+    return bare?.group(1)!.toUpperCase();
   }
 }
 
