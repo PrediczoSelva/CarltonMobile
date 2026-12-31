@@ -46,14 +46,14 @@ void main() {
             .having((s) => s.challenge.challengeToken, 'token', 'tok-1'),
       ]),
     );
-    bloc.add(AuthLoginRequested(username: 'a@b.com', password: 'pw'));
+    bloc.add(AuthLoginRequested(email: 'a@b.com', password: 'pw'));
     await expectation;
     await bloc.close();
   });
 
   test('wrong code keeps the challenge and reports the error', () async {
     final bloc = AuthBloc(authRepository: _FakeAuthRepository(codeIsValid: false));
-    bloc.add(AuthLoginRequested(username: 'a@b.com', password: 'pw'));
+    bloc.add(AuthLoginRequested(email: 'a@b.com', password: 'pw'));
     await bloc.stream.firstWhere((s) => s is AuthMfaRequired);
 
     final expectation = expectLater(
@@ -71,7 +71,7 @@ void main() {
 
   test('resend repeats login and swaps in the new tempToken', () async {
     final bloc = AuthBloc(authRepository: _FakeAuthRepository());
-    bloc.add(AuthLoginRequested(username: 'a@b.com', password: 'pw'));
+    bloc.add(AuthLoginRequested(email: 'a@b.com', password: 'pw'));
     await bloc.stream.firstWhere((s) => s is AuthMfaRequired);
 
     final expectation = expectLater(
