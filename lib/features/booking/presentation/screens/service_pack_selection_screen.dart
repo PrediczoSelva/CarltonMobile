@@ -49,7 +49,8 @@ class _ServicePackSelectionScreenState
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.chooseServicePack)),
+      appBar:
+          AppBar(title: Text(AppLocalizations.of(context)!.chooseServicePack)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -65,8 +66,7 @@ class _ServicePackSelectionScreenState
                     Text('${flight.origin} → ${flight.destination}',
                         style: AppTextStyles.bodyLarge),
                     const SizedBox(height: 6),
-                    Text(
-                        '${flight.airline} · ${flight.flightCode}',
+                    Text('${flight.airline} · ${flight.flightCode}',
                         style: AppTextStyles.bodySmall),
                   ],
                 ),
@@ -123,13 +123,12 @@ class _ServicePackSelectionScreenState
                     children: [
                       Text('Service pack', style: AppTextStyles.bodySmall),
                       const Spacer(),
-                      Text(
-                          '£${packs[_selectedKey]!.price.toStringAsFixed(2)}',
+                      Text('£${packs[_selectedKey]!.price.toStringAsFixed(2)}',
                           style: AppTextStyles.bodyLarge),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  Divider(),
+                  const Divider(),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -203,7 +202,7 @@ class _ServicePackCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                         Text(pack.title, style: AppTextStyles.h4),
+                        Text(pack.title, style: AppTextStyles.h4),
                         const SizedBox(width: 8),
                         if (pack.price == 0.0)
                           Container(
