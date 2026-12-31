@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../../core/device/device_id_provider.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -20,6 +21,7 @@ import '../../../cruise/presentation/screens/cruise_search_tab.dart';
 import '../../../car/presentation/screens/car_search_tab.dart';
 import '../../domain/entities/flight.dart';
 import '../../domain/entities/flight_search_criteria.dart';
+import '../../domain/entities/popular_flight_route.dart';
 import '../../domain/repositories/flight_repository.dart';
 import '../../presentation/bloc/flight_bloc.dart';
 import '../../presentation/bloc/flight_event.dart';
@@ -59,6 +61,9 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
   List<String> _toSuggestions = const [];
   bool _showFromSuggestions = false;
   bool _showToSuggestions = false;
+  List<PopularFlightRoute> _popularRoutes = const [];
+  bool _isLoadingPopularRoutes = true;
+  String? _popularRoutesError;
 
   DateTime? _departure;
   DateTime? _return;
@@ -124,6 +129,7 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
     });
 
     _loadPlacesFromFlights();
+    _loadPopularRoutes();
     _loadSavedTravellers();
   }
 
@@ -165,6 +171,147 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
     } catch (_) {
       // Keep default places if remote place extraction fails.
     }
+  }
+
+  Future<void> _loadPopularRoutes() async {
+    setState(() {
+      _isLoadingPopularRoutes = true;
+      _popularRoutesError = null;
+    });
+
+    try {
+      const limit = 8;
+      final deviceId = await getIt<DeviceIdProvider>().getDeviceId();
+      final response = await _apiClient.get<dynamic>(
+        '/flights/popular-routes',
+        query: {'deviceId': deviceId, 'limit': limit},
+      );
+      final data = response.data;
+      if (data is! Map || data['routes'] is! List) {
+        throw const FormatException(
+          'Popular routes response must contain a routes list.',
+        );
+      }
+
+      final routes = (data['routes'] as List)
+          .map((route) {
+            if (route is! Map) {
+              throw const FormatException('Popular route data is invalid.');
+            }
+            return PopularFlightRoute.fromJson(
+              Map<String, dynamic>.from(route),
+            );
+          })
+          .take(limit)
+          .toList(growable: false);
+
+      if (!mounted) return;
+      setState(() {
+        _popularRoutes = routes;
+        _isLoadingPopularRoutes = false;
+      });
+    } catch (error) {
+      debugPrint('[FlightSearch] Failed to load popular routes: $error');
+      if (!mounted) return;
+      setState(() {
+        _popularRoutesError = 'Popular routes are unavailable right now.';
+        _isLoadingPopularRoutes = false;
+      });
+    }
+  }
+
+  void _selectPopularRoute(PopularFlightRoute route) {
+    _fromController
+      ..text = route.origin
+      ..selection = TextSelection.collapsed(offset: route.origin.length);
+    _toController
+      ..text = route.destination
+      ..selection = TextSelection.collapsed(offset: route.destination.length);
+    _fromFocusNode.unfocus();
+    _toFocusNode.unfocus();
+    setState(() {
+      _showFromSuggestions = false;
+      _showToSuggestions = false;
+    });
+  }
+
+  Widget _buildPopularRoutes() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('POPULAR ROUTES', style: AppTextStyles.h4),
+        const SizedBox(height: 10),
+        if (_isLoadingPopularRoutes)
+          const LinearProgressIndicator()
+        else if (_popularRoutesError != null)
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _popularRoutesError!,
+                  style: AppTextStyles.bodySmall,
+                ),
+              ),
+              TextButton(
+                onPressed: _loadPopularRoutes,
+                child: const Text('Retry'),
+              ),
+            ],
+          )
+        else if (_popularRoutes.isEmpty)
+          Text(
+            'Popular routes will appear here as customers search.',
+            style: AppTextStyles.bodySmall,
+          )
+        else
+          SizedBox(
+            height: 82,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _popularRoutes.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final route = _popularRoutes[index];
+                return SizedBox(
+                  width: 220,
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _selectPopularRoute(route),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '${route.origin} → ${route.destination}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.bodyMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              route.searchCount > 0
+                                  ? '${route.searchCount} searches'
+                                  : 'Suggested route',
+                              style: AppTextStyles.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
   }
 
   List<String> _extractPlacesFromFlights(List<Flight> flights) {
@@ -1505,6 +1652,10 @@ class _FlightSearchScreenState extends State<FlightSearchScreen> {
                         children: [
                           _buildTripTypeSelector(),
                           const SizedBox(height: 20),
+                          if (_tripType != 'multi-city') ...[
+                            _buildPopularRoutes(),
+                            const SizedBox(height: 20),
+                          ],
                           if (_tripType == 'multi-city')
                             _buildMultiCityFields()
                           else ...[

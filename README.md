@@ -222,9 +222,18 @@ routes such as `/Auth/login` and `/flights/search`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/flights/search` | Search flights (`from`, `to`, `date`, `adults`, `children`, `infants`, `tripType`, `cabinClass`; multi-city searches pass a JSON `segments` query parameter with `from`, `to`, and `departing` for each leg) |
+| GET | `/api/flights/search` | Search flights (`from`, `to`, `date`, `adults`, `children`, `infants`, `tripType`, `cabinClass`, `deviceId`; multi-city searches pass a JSON `segments` query parameter with `from`, `to`, and `departing` for each leg) |
+| GET | `/api/flights/popular-routes` | Return the current user's/device's frequent routes, with `limit` (default 8) and `deviceId`; fill remaining slots from `Data/routes.json`; response: `{ "routes": [{ "origin": "Colombo (CMB)", "destination": "London (LHR)", "searchCount": 3 }] }` |
 | GET | `/api/flights` | Get all catalog flights |
 | GET | `/api/flights/{id}` | Get flight by ID |
+
+The backend should rank `FlightSearches` for the authenticated `UserId` or the
+provided `DeviceId`, then fill any remaining slots (up to the requested limit)
+with seeds from `Data/routes.json`. The mobile app creates a separate stable
+random DeviceId for this installation, stores it securely, sends it with flight
+search and popular-route requests, and fills both location fields when a route
+is selected. Mobile searches bypass the in-memory results cache so each search
+reaches the server and can be recorded in `FlightSearches`.
 
 ### Car Hire
 

@@ -4,28 +4,20 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/device/device_id_provider.dart';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/flight.dart';
 import '../../domain/entities/flight_search_criteria.dart';
 import 'flight_remote_datasource.dart';
 
 class FlightRemoteDatasourceImpl implements FlightRemoteDatasource {
-  FlightRemoteDatasourceImpl(this._apiClient);
+  FlightRemoteDatasourceImpl(this._apiClient, this._deviceIdProvider);
 
   final ApiClient _apiClient;
-  final Map<String, (List<Flight>, DateTime)> _cache = {};
-  static const Duration _cacheTtl = Duration(minutes: 5);
+  final DeviceIdProvider _deviceIdProvider;
   static const Duration _searchTimeout = Duration(seconds: 60);
 
   static const String _basePath = '/flights';
-
-  String _cacheKey(FlightSearchCriteria criteria) {
-    final dateStr = DateFormat('yyyy-MM-dd').format(criteria.departureDate);
-    final returnStr = criteria.returnDate != null
-        ? DateFormat('yyyy-MM-dd').format(criteria.returnDate!)
-        : '';
-    return '${criteria.originCode}|${criteria.destinationCode}|$dateStr|$returnStr|${criteria.passengers}|${criteria.cabinClass}|${criteria.tripType}|${criteria.outboundTime}|${criteria.returnTime}|${criteria.multiCityLegs.map((leg) => '${leg.origin}-${leg.destination}-${DateFormat('yyyy-MM-dd').format(leg.departureDate)}').join(',')}';
-  }
 
   List<dynamic> _extractList(dynamic data) {
     if (data == null) return [];
@@ -41,21 +33,14 @@ class FlightRemoteDatasourceImpl implements FlightRemoteDatasource {
 
   @override
   Future<List<Flight>> searchFlights(FlightSearchCriteria criteria) async {
-    final key = _cacheKey(criteria);
-    final cached = _cache[key];
-    if (cached != null && DateTime.now().difference(cached.$2) < _cacheTtl) {
-      if (kDebugMode) {
-        debugPrint('[FlightSearch] cache hit for $key');
-      }
-      return cached.$1;
-    }
-
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(criteria.departureDate);
       final legs = criteria.multiCityLegs;
+      final deviceId = await _deviceIdProvider.getDeviceId();
       final query = <String, dynamic>{
         'from': criteria.originCode,
         'to': criteria.destinationCode,
+        'deviceId': deviceId,
         'date': dateStr,
         'adults': criteria.passengers,
         'children': 0,
@@ -88,7 +73,6 @@ class FlightRemoteDatasourceImpl implements FlightRemoteDatasource {
       );
 
       final flights = _parseFlights(response.data);
-      _cache[key] = (flights, DateTime.now());
       if (kDebugMode) {
         debugPrint(
             '[FlightSearch] searchFlights: ${flights.length} flights from /api/flights/search');

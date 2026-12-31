@@ -1,6 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
+import '../device/device_id_provider.dart';
 import '../localization/locale_notifier.dart';
 import '../network/api_client.dart';
 import '../network/weather_api_client.dart';
@@ -51,6 +52,9 @@ Future<void> setupDependencyInjection() async {
   // Storage (used for user preferences, non-auth data)
   getIt.registerLazySingleton<FlutterSecureStorage>(
       () => const FlutterSecureStorage());
+  getIt.registerLazySingleton<DeviceIdProvider>(
+    () => PersistentDeviceIdProvider(getIt<FlutterSecureStorage>()),
+  );
 
   // Theme
   getIt.registerLazySingleton<ThemeNotifier>(() => ThemeNotifier());
@@ -77,7 +81,10 @@ Future<void> setupDependencyInjection() async {
 
   // Flight
   getIt.registerLazySingleton<FlightRemoteDatasource>(
-    () => FlightRemoteDatasourceImpl(getIt<ApiClient>()),
+    () => FlightRemoteDatasourceImpl(
+      getIt<ApiClient>(),
+      getIt<DeviceIdProvider>(),
+    ),
   );
   getIt.registerLazySingleton<FlightRepository>(
     () => FlightRepositoryImpl(getIt<FlightRemoteDatasource>()),
