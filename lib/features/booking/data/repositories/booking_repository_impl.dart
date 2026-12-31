@@ -530,6 +530,7 @@ class BookingRepositoryImpl implements BookingRepository {
     return _remoteDatasource.requestRefundForScheduleChange(bookingId);
   }
 
+  @override
   Future<AtlasVerifyResponse> atlasVerify({
     required String routingIdentifier,
     required int adultCount,
