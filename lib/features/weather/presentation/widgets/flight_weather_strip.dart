@@ -24,7 +24,7 @@ class FlightWeatherStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
-        color: AppColors.surfaceVariant.withOpacity(0.55),
+        color: AppColors.surfaceVariant.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border),
       ),
@@ -100,7 +100,7 @@ class _WeatherPill extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: condition.color.withOpacity(0.12),
+              color: condition.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(condition.icon, size: 18, color: condition.color),
