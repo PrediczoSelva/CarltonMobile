@@ -67,7 +67,6 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
     final car = widget.car;
     final criteria = widget.criteria;
     final total = widget.total ?? 0;
-    final days = criteria?.rentalDays ?? 1;
     return Scaffold(
       appBar: AppBar(title: const Text('Booking confirmed')),
       body: Center(
