@@ -3,9 +3,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../data/datasources/auth_remote_datasource.dart';
-import '../../data/datasources/auth_remote_datasource_impl.dart';
 import '../../data/models/login_request.dart';
-import '../../data/models/login_response.dart';
 import '../../data/models/register_request.dart';
 import '../../data/models/user_model.dart';
 import '../../domain/entities/login_result.dart';
