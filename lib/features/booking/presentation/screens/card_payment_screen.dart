@@ -63,8 +63,9 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
   String? _validateCardNumber(String value) {
     final cleaned = value.replaceAll(' ', '');
     if (cleaned.isEmpty) return 'Card number is required';
-    if (cleaned.length < 13 || cleaned.length > 19)
+    if (cleaned.length < 13 || cleaned.length > 19) {
       return 'Card number must be 13-19 digits';
+    }
     if (!_luhnCheck(cleaned)) return 'Invalid card number';
     return null;
   }
@@ -75,8 +76,9 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
     if (cleaned.length != 4) return 'Use MM/YY format';
     final month = int.tryParse(cleaned.substring(0, 2));
     final year = int.tryParse(cleaned.substring(2, 4));
-    if (month == null || year == null || month < 1 || month > 12)
+    if (month == null || year == null || month < 1 || month > 12) {
       return 'Invalid month';
+    }
     final now = DateTime.now();
     final currentYear = now.year % 100;
     final currentMonth = now.month;
