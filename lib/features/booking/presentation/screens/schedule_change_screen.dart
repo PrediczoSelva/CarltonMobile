@@ -43,7 +43,8 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
     setState(() => _loading = true);
     try {
       final change = widget.scheduleChange ??
-          await _bookingRepository.getScheduleChangeForBooking(widget.booking.id);
+          await _bookingRepository
+              .getScheduleChangeForBooking(widget.booking.id);
       if (change == null) {
         // --- MOCK DATA: Create a sample schedule change for preview ---
         // Remove this block once the real API returns schedule changes.
@@ -62,7 +63,8 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
           oldAirline: flight.airline,
           priceChange: 0.0,
           currency: widget.booking.currency,
-          message: 'Due to bad weather, your flight has been delayed by 3 hours.',
+          message:
+              'Due to bad weather, your flight has been delayed by 3 hours.',
           createdAt: DateTime.now(),
           accepted: false,
         );
@@ -88,8 +90,7 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
         reason: 'Flight rescheduled due to bad weather conditions',
         originalDepartureTime: flight.departureTime,
         originalArrivalTime: flight.arrivalTime,
-        newDepartureTime:
-            flight.departureTime.add(const Duration(hours: 3)),
+        newDepartureTime: flight.departureTime.add(const Duration(hours: 3)),
         newArrivalTime: flight.arrivalTime.add(const Duration(hours: 3)),
         newFlightCode: flight.flightCode,
         newAirline: flight.airline,
@@ -164,7 +165,8 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
   Future<void> _requestRefund() async {
     setState(() => _loading = true);
     try {
-      await _bookingRepository.requestRefundForScheduleChange(widget.booking.id);
+      await _bookingRepository
+          .requestRefundForScheduleChange(widget.booking.id);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -187,7 +189,8 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
     if (_loading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Schedule Change')),
-        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+        body: const Center(
+            child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
@@ -223,9 +226,10 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.warning.withOpacity(0.08),
+              color: AppColors.warning.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.warning.withOpacity(0.3)),
+              border:
+                  Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
@@ -311,22 +315,20 @@ class _ScheduleChangeScreenState extends State<ScheduleChangeScreen> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: isAdditionalCost
-                    ? AppColors.error.withOpacity(0.08)
-                    : AppColors.success.withOpacity(0.08),
+                    ? AppColors.error.withValues(alpha: 0.08)
+                    : AppColors.success.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isAdditionalCost
-                      ? AppColors.error.withOpacity(0.3)
-                      : AppColors.success.withOpacity(0.3),
+                      ? AppColors.error.withValues(alpha: 0.3)
+                      : AppColors.success.withValues(alpha: 0.3),
                 ),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isRefund
-                        ? 'Refund due'
-                        : 'Additional amount due',
+                    isRefund ? 'Refund due' : 'Additional amount due',
                     style: AppTextStyles.bodyMedium.copyWith(
                       fontWeight: FontWeight.w700,
                       color: isAdditionalCost
