@@ -1,3 +1,50 @@
+String? _cleanHtmlText(String? value) {
+  if (value == null || value.isEmpty) return value;
+
+  const namedEntities = {
+    'amp': '&',
+    'apos': "'",
+    'gt': '>',
+    'lt': '<',
+    'nbsp': ' ',
+    'quot': '"',
+    'mdash': '—',
+    'ndash': '–',
+    'rsquo': '’',
+    'lsquo': '‘',
+    'rdquo': '”',
+    'ldquo': '“',
+    'copy': '©',
+    'reg': '®',
+  };
+  final decoded = value.replaceAllMapped(
+    RegExp(r'&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);'),
+    (match) {
+      final entity = match[1]!;
+      if (entity.startsWith('#x')) {
+        final codePoint = int.tryParse(entity.substring(2), radix: 16);
+        if (codePoint != null && codePoint <= 0x10ffff) {
+          return String.fromCharCode(codePoint);
+        }
+      } else if (entity.startsWith('#')) {
+        final codePoint = int.tryParse(entity.substring(1));
+        if (codePoint != null && codePoint <= 0x10ffff) {
+          return String.fromCharCode(codePoint);
+        }
+      } else if (namedEntities.containsKey(entity)) {
+        return namedEntities[entity]!;
+      }
+      return match[0]!;
+    },
+  );
+
+  return decoded
+      .replaceAll(RegExp(r'<!--[\s\S]*?-->'), ' ')
+      .replaceAll(RegExp(r'</?[a-zA-Z][^>]*>'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+}
+
 class Hotel {
   const Hotel({
     required this.id,
@@ -70,7 +117,9 @@ class Hotel {
           : const [],
       refundable: value('refundable', 'Refundable') == true,
       thumbnail: value('thumbnail', 'Thumbnail')?.toString(),
-      description: value('description', 'Description')?.toString(),
+      description: _cleanHtmlText(
+        value('description', 'Description')?.toString(),
+      ),
       facilities: facilities is List
           ? facilities.map((item) => '$item').toList(growable: false)
           : const [],
@@ -163,7 +212,7 @@ class HotelRoomType {
     return HotelRoomType(
       code: json['code']?.toString(),
       name: json['name']?.toString(),
-      description: json['description']?.toString(),
+      description: _cleanHtmlText(json['description']?.toString()),
       maxOccupancy: json['maxOccupancy'] is int
           ? json['maxOccupancy']
           : int.tryParse('${json['maxOccupancy']}'),
