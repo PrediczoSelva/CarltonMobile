@@ -48,11 +48,11 @@ class _FlightResultsScreenState extends State<FlightResultsScreen> {
 
     _weatherRepository
         .forecastForFlight(
-          originCode: flight.origin,
-          destinationCode: flight.destination,
-          departureTime: flight.departureTime,
-          arrivalTime: flight.arrivalTime,
-        )
+      originCode: flight.origin,
+      destinationCode: flight.destination,
+      departureTime: flight.departureTime,
+      arrivalTime: flight.arrivalTime,
+    )
         .then((forecast) {
       if (!mounted) return;
       setState(() => _weatherByFlight[key] = forecast);
@@ -211,12 +211,13 @@ class _FlightCardState extends State<_FlightCard> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: _isHovered
-                ? AppColors.accent.withOpacity(0.45)
+                ? AppColors.accent.withValues(alpha: 0.45)
                 : AppColors.border,
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primary.withOpacity(_isHovered ? 0.17 : 0.09),
+              color:
+                  AppColors.primary.withValues(alpha: _isHovered ? 0.17 : 0.09),
               blurRadius: _isHovered ? 28 : 16,
               offset: Offset(0, _isHovered ? 12 : 7),
             ),
@@ -283,7 +284,7 @@ class _FlightCardState extends State<_FlightCard> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.accent.withOpacity(0.18),
+                          color: AppColors.accent.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
