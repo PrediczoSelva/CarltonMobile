@@ -65,7 +65,6 @@ class _CarConfirmationScreenState extends State<CarConfirmationScreen> {
     }
     // Fallback when no booking payload is available.
     final car = widget.car;
-    final criteria = widget.criteria;
     final total = widget.total ?? 0;
     return Scaffold(
       appBar: AppBar(title: const Text('Booking confirmed')),
