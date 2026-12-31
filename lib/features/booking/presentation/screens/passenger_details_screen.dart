@@ -92,7 +92,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
       ];
     }
 
-     _autoSelectPreviousTravellers();
+    _autoSelectPreviousTravellers();
 
     if (mounted) {
       setState(() => _isLoading = false);
@@ -195,7 +195,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
       }
 
       if (passengerType != null && !isExpiryDate) {
-        final travelDate = _session.searchCriteria?.departureDate ?? DateTime.now();
+        final travelDate =
+            _session.searchCriteria?.departureDate ?? DateTime.now();
         final age = travelDate.difference(picked).inDays ~/ 365;
         if (passengerType == Passenger.infantType && age >= 2) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -205,7 +206,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
               ),
             ),
           );
-        } else if (passengerType == Passenger.childType && (age < 2 || age > 17)) {
+        } else if (passengerType == Passenger.childType &&
+            (age < 2 || age > 17)) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -227,13 +229,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   }
 
   void _addNewTraveller() {
-    final selectedSavedTravellers = _selectedTravellerIds
-        .where((id) => id != _leadPassengerId)
-        .length;
-    final totalAfterAdd = 1 +
-        selectedSavedTravellers +
-        1 +
-        _newTravellerForms.length;
+    final selectedSavedTravellers =
+        _selectedTravellerIds.where((id) => id != _leadPassengerId).length;
+    final totalAfterAdd =
+        1 + selectedSavedTravellers + 1 + _newTravellerForms.length;
 
     if (totalAfterAdd > (_session.searchCriteria?.passengers ?? 9)) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -275,12 +274,12 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                           style: AppTextStyles.h4,
                         ),
                       ),
-                       IconButton(
-                         onPressed: () {
-                           Navigator.pop(sheetContext);
-                         },
-                         icon: const Icon(Icons.close),
-                       ),
+                      IconButton(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                        },
+                        icon: const Icon(Icons.close),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -293,58 +292,58 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                   const SizedBox(height: 16),
                   Text('Relationship', style: AppTextStyles.bodyLarge),
                   const SizedBox(height: 8),
-                   DropdownButtonFormField<String>(
-                     value: controller.relationship.text.isEmpty
-                         ? null
-                         : controller.relationship.text,
-                     decoration: const InputDecoration(
-                       labelText: 'Select relationship',
-                     ),
-                     items: const [
-                       'Spouse',
-                       'Child',
-                       'Parent',
-                       'Sibling',
-                       'Friend',
-                       'Colleague',
-                     ]
-                         .map(
-                           (value) => DropdownMenuItem(
-                             value: value,
-                             child: Text(value),
-                           ),
-                         )
-                         .toList(),
-                     onChanged: (value) {
-                       controller.relationship.text = value ?? '';
-                     },
-                   ),
-                   const SizedBox(height: 16),
-                   Text('Passenger Type', style: AppTextStyles.bodyLarge),
-                   const SizedBox(height: 8),
-                   DropdownButtonFormField<String>(
-                     value: controller.passengerType.text.isEmpty
-                         ? null
-                         : controller.passengerType.text,
-                     decoration: const InputDecoration(
-                       labelText: 'Select type',
-                     ),
-                     items: const [
-                       'Adult',
-                       'Child',
-                       'Infant',
-                     ]
-                         .map(
-                           (value) => DropdownMenuItem(
-                             value: value,
-                             child: Text(value),
-                           ),
-                         )
-                         .toList(),
-                     onChanged: (value) {
-                       controller.passengerType.text = value ?? 'Adult';
-                     },
-                   ),
+                  DropdownButtonFormField<String>(
+                    initialValue: controller.relationship.text.isEmpty
+                        ? null
+                        : controller.relationship.text,
+                    decoration: const InputDecoration(
+                      labelText: 'Select relationship',
+                    ),
+                    items: const [
+                      'Spouse',
+                      'Child',
+                      'Parent',
+                      'Sibling',
+                      'Friend',
+                      'Colleague',
+                    ]
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      controller.relationship.text = value ?? '';
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Passenger Type', style: AppTextStyles.bodyLarge),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: controller.passengerType.text.isEmpty
+                        ? null
+                        : controller.passengerType.text,
+                    decoration: const InputDecoration(
+                      labelText: 'Select type',
+                    ),
+                    items: const [
+                      'Adult',
+                      'Child',
+                      'Infant',
+                    ]
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      controller.passengerType.text = value ?? 'Adult';
+                    },
+                  ),
                   const SizedBox(height: 16),
                   Text('Personal Information', style: AppTextStyles.bodyLarge),
                   const SizedBox(height: 8),
@@ -358,26 +357,26 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                     decoration: const InputDecoration(labelText: 'Last name'),
                   ),
                   const SizedBox(height: 12),
-                   TextField(
-                     controller: controller.dateOfBirth,
-                     readOnly: true,
-                     onTap: () {
-                       final type = switch (controller.passengerType.text) {
-                         'Child' => Passenger.childType,
-                         'Infant' => Passenger.infantType,
-                         _ => Passenger.adultType,
-                       };
-                       _pickDate(
-                         context: sheetContext,
-                         controller: controller.dateOfBirth,
-                         passengerType: type,
-                       );
-                     },
-                     decoration: const InputDecoration(
-                       labelText: 'Date of Birth',
-                       suffixIcon: Icon(Icons.calendar_today_outlined),
-                     ),
-                   ),
+                  TextField(
+                    controller: controller.dateOfBirth,
+                    readOnly: true,
+                    onTap: () {
+                      final type = switch (controller.passengerType.text) {
+                        'Child' => Passenger.childType,
+                        'Infant' => Passenger.infantType,
+                        _ => Passenger.adultType,
+                      };
+                      _pickDate(
+                        context: sheetContext,
+                        controller: controller.dateOfBirth,
+                        passengerType: type,
+                      );
+                    },
+                    decoration: const InputDecoration(
+                      labelText: 'Date of Birth',
+                      suffixIcon: Icon(Icons.calendar_today_outlined),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: controller.nationality,
@@ -398,19 +397,19 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                         const InputDecoration(labelText: 'Issue Number'),
                   ),
                   const SizedBox(height: 12),
-                   TextField(
-                     controller: controller.passportExpiryDate,
-                     readOnly: true,
-                     onTap: () => _pickDate(
-                       context: sheetContext,
-                       controller: controller.passportExpiryDate,
-                       isExpiryDate: true,
-                     ),
-                     decoration: const InputDecoration(
-                       labelText: 'Expiry Date',
-                       suffixIcon: Icon(Icons.calendar_today_outlined),
-                     ),
-                   ),
+                  TextField(
+                    controller: controller.passportExpiryDate,
+                    readOnly: true,
+                    onTap: () => _pickDate(
+                      context: sheetContext,
+                      controller: controller.passportExpiryDate,
+                      isExpiryDate: true,
+                    ),
+                    decoration: const InputDecoration(
+                      labelText: 'Expiry Date',
+                      suffixIcon: Icon(Icons.calendar_today_outlined),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   Text('Optional Details', style: AppTextStyles.bodyLarge),
                   const SizedBox(height: 8),
@@ -438,150 +437,152 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                   const SizedBox(height: 20),
                   Row(
                     children: [
-                       TextButton(
-                         onPressed: () {
-                           Navigator.pop(sheetContext);
-                         },
-                         child: const Text('Cancel'),
-                       ),
+                      TextButton(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                        },
+                        child: const Text('Cancel'),
+                      ),
                       const SizedBox(width: 12),
-                       Expanded(
-                         child: ElevatedButton(
-                           onPressed: () {
-                             final firstName = controller.firstName.text.trim();
-                             final lastName = controller.lastName.text.trim();
-                             if (firstName.isEmpty && lastName.isEmpty) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 const SnackBar(
-                                   content:
-                                       Text('Please enter a traveller name'),
-                                 ),
-                               );
-                               return;
-                             }
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final firstName = controller.firstName.text.trim();
+                            final lastName = controller.lastName.text.trim();
+                            if (firstName.isEmpty && lastName.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content:
+                                      Text('Please enter a traveller name'),
+                                ),
+                              );
+                              return;
+                            }
 
-                             final dobText = controller.dateOfBirth.text.trim();
-                             final expiryText =
-                                 controller.passportExpiryDate.text.trim();
-                             final passportNumber =
-                                 controller.passportNumber.text.trim();
-                             final passengerTypeText =
-                                 controller.passengerType.text.trim();
-                             
-                             if (dobText.isEmpty) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 const SnackBar(
-                                   content: Text('Please enter date of birth'),
-                                 ),
-                               );
-                               return;
-                             }
+                            final dobText = controller.dateOfBirth.text.trim();
+                            final expiryText =
+                                controller.passportExpiryDate.text.trim();
+                            final passportNumber =
+                                controller.passportNumber.text.trim();
+                            final passengerTypeText =
+                                controller.passengerType.text.trim();
 
-                             final dob = DateTime.tryParse(dobText);
-                             if (dob == null || dob.isAfter(DateTime.now())) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 const SnackBar(
-                                   content: Text('Please enter a valid date of birth'),
-                                 ),
-                               );
-                               return;
-                             }
+                            if (dobText.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Please enter date of birth'),
+                                ),
+                              );
+                              return;
+                            }
 
-                             final travelDate =
-                                 _session.searchCriteria?.departureDate ??
-                                     DateTime.now();
-                             final age =
-                                 travelDate.difference(dob).inDays ~/ 365;
-                             final selectedType = switch (passengerTypeText) {
-                               'Child' => Passenger.childType,
-                               'Infant' => Passenger.infantType,
-                               _ => Passenger.adultType,
-                             };
+                            final dob = DateTime.tryParse(dobText);
+                            if (dob == null || dob.isAfter(DateTime.now())) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                      'Please enter a valid date of birth'),
+                                ),
+                              );
+                              return;
+                            }
 
-                             if (selectedType == Passenger.infantType &&
-                                 age >= 2) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 SnackBar(
-                                   content: Text(
-                                     'Infant must be under 2 years old on travel date (current age: $age)',
-                                   ),
-                                 ),
-                               );
-                               return;
-                             }
+                            final travelDate =
+                                _session.searchCriteria?.departureDate ??
+                                    DateTime.now();
+                            final age =
+                                travelDate.difference(dob).inDays ~/ 365;
+                            final selectedType = switch (passengerTypeText) {
+                              'Child' => Passenger.childType,
+                              'Infant' => Passenger.infantType,
+                              _ => Passenger.adultType,
+                            };
 
-                             if (selectedType == Passenger.childType &&
-                                 (age < 2 || age > 17)) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 SnackBar(
-                                   content: Text(
-                                     'Child must be between 2 and 17 years old on travel date (current age: $age)',
-                                   ),
-                                 ),
-                               );
-                               return;
-                             }
+                            if (selectedType == Passenger.infantType &&
+                                age >= 2) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Infant must be under 2 years old on travel date (current age: $age)',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
 
-                             if (selectedType == Passenger.adultType &&
-                                 age < 18) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 SnackBar(
-                                   content: Text(
-                                     'Adult must be 18 years or older on travel date (current age: $age)',
-                                   ),
-                                 ),
-                               );
-                               return;
-                             }
+                            if (selectedType == Passenger.childType &&
+                                (age < 2 || age > 17)) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Child must be between 2 and 17 years old on travel date (current age: $age)',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
 
-                             if (passportNumber.isNotEmpty &&
-                                 expiryText.isNotEmpty) {
-                               final expiry = DateTime.tryParse(expiryText);
-                               if (expiry == null || expiry.isBefore(DateTime.now())) {
-                                 ScaffoldMessenger.of(context).showSnackBar(
-                                   const SnackBar(
-                                     content: Text(
-                                         'Passport expiry date must be a future date'),
-                                   ),
-                                 );
-                                 return;
-                               }
-                             }
+                            if (selectedType == Passenger.adultType &&
+                                age < 18) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Adult must be 18 years or older on travel date (current age: $age)',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
 
-                             setState(() {
-                               _newTravellerForms.add(controller);
-                               _savedTravellers.add({
-                                 'id': DateTime.now().millisecondsSinceEpoch,
-                                 'title': controller.relationship.text
-                                         .trim()
-                                         .isNotEmpty
-                                     ? controller.relationship.text.trim()
-                                     : 'Add New Traveler',
-                                 'passengerType': selectedType,
-                                 'firstName': firstName,
-                                 'lastName': lastName,
-                                 'dateOfBirth': dobText,
-                                 'passportNumber': passportNumber,
-                                 'issueNumber':
-                                     controller.issueNumber.text.trim(),
-                                 'passportExpiryDate': expiryText,
-                                 'nationality':
-                                     controller.nationality.text.trim(),
-                                 'frequencyFlyerNo':
-                                     controller.frequencyFlyerNo.text.trim(),
-                                 'knownTravellerNo':
-                                     controller.knownTravellerNo.text.trim(),
-                                 'specialRequirement':
-                                     controller.specialRequirement.text.trim(),
-                                 'passportCountry':
-                                     controller.nationality.text.trim(),
-                               });
-                               _selectedTravellerIds.add(
-                                 _savedTravellers.last['id'] as int,
-                               );
-                             });
-                             Navigator.pop(sheetContext);
-                           },
+                            if (passportNumber.isNotEmpty &&
+                                expiryText.isNotEmpty) {
+                              final expiry = DateTime.tryParse(expiryText);
+                              if (expiry == null ||
+                                  expiry.isBefore(DateTime.now())) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                        'Passport expiry date must be a future date'),
+                                  ),
+                                );
+                                return;
+                              }
+                            }
+
+                            setState(() {
+                              _newTravellerForms.add(controller);
+                              _savedTravellers.add({
+                                'id': DateTime.now().millisecondsSinceEpoch,
+                                'title': controller.relationship.text
+                                        .trim()
+                                        .isNotEmpty
+                                    ? controller.relationship.text.trim()
+                                    : 'Add New Traveler',
+                                'passengerType': selectedType,
+                                'firstName': firstName,
+                                'lastName': lastName,
+                                'dateOfBirth': dobText,
+                                'passportNumber': passportNumber,
+                                'issueNumber':
+                                    controller.issueNumber.text.trim(),
+                                'passportExpiryDate': expiryText,
+                                'nationality':
+                                    controller.nationality.text.trim(),
+                                'frequencyFlyerNo':
+                                    controller.frequencyFlyerNo.text.trim(),
+                                'knownTravellerNo':
+                                    controller.knownTravellerNo.text.trim(),
+                                'specialRequirement':
+                                    controller.specialRequirement.text.trim(),
+                                'passportCountry':
+                                    controller.nationality.text.trim(),
+                              });
+                              _selectedTravellerIds.add(
+                                _savedTravellers.last['id'] as int,
+                              );
+                            });
+                            Navigator.pop(sheetContext);
+                          },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: AppColors.textOnPrimary,
@@ -743,7 +744,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
       if (leadExpiry == null || leadExpiry.isBefore(DateTime.now())) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Lead passenger passport expiry date must be a future date'),
+            content: Text(
+                'Lead passenger passport expiry date must be a future date'),
           ),
         );
         return;
@@ -818,9 +820,11 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     final flight = _session.selectedOutboundFlight;
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context)!.passengerDetails)),
+      appBar:
+          AppBar(title: Text(AppLocalizations.of(context)!.passengerDetails)),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: AppColors.primary))
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary))
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -832,7 +836,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                         padding: const EdgeInsets.all(12),
                         child: Row(
                           children: [
-                            Icon(Icons.flight_takeoff,
+                            const Icon(Icons.flight_takeoff,
                                 color: AppColors.primary, size: 28),
                             const SizedBox(width: 12),
                             Expanded(
@@ -851,10 +855,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                                 ],
                               ),
                             ),
-                              Text(
-                                '£${flight.price.toStringAsFixed(0)}',
-                                style: AppTextStyles.price,
-                              ),
+                            Text(
+                              '£${flight.price.toStringAsFixed(0)}',
+                              style: AppTextStyles.price,
+                            ),
                           ],
                         ),
                       ),
@@ -876,7 +880,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: AppColors.primary.withOpacity(0.08),
+                                color:
+                                    AppColors.primary.withValues(alpha: 0.08),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
@@ -1070,7 +1075,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     return Container(
       decoration: BoxDecoration(
         color: isSelected
-            ? AppColors.primary.withOpacity(0.06)
+            ? AppColors.primary.withValues(alpha: 0.06)
             : AppColors.background,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
@@ -1092,7 +1097,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                   height: 42,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? AppColors.accent.withOpacity(0.25)
+                        ? AppColors.accent.withValues(alpha: 0.25)
                         : AppColors.surfaceVariant,
                     shape: BoxShape.circle,
                   ),
@@ -1219,10 +1224,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
           children: [
             CircleAvatar(
               radius: 16,
-              backgroundColor: AppColors.primary.withOpacity(0.1),
+              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
               child: Text(
                 name.isNotEmpty ? name[0] : '?',
-                style: TextStyle(
+                style: const TextStyle(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
                 ),
