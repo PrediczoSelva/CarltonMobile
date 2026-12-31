@@ -44,9 +44,7 @@ Future<void> main() async {
     }
   }
 
-  // TODO once Firebase project is created:
-  // await Firebase.initializeApp();
-  // await setupPushNotifications();
+  // Firebase initialization deferred until project is created.
 
   final themeNotifier = getIt<ThemeNotifier>();
   final localeNotifier = getIt<LocaleNotifier>();
