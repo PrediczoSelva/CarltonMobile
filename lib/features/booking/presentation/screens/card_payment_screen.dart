@@ -296,7 +296,7 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
 
       final paymentMetadata = {
         'paymentMethod': 'card',
-        'paymentStatus': paymentStatus ?? 'pending',
+        'paymentStatus': paymentStatus,
         'stripePaymentIntentId': stripeIntentId ?? '',
         'paidAtUtc': DateTime.now().toUtc().toIso8601String(),
         'lastFour': lastFour,
